@@ -23,6 +23,13 @@ describe('発動できる条件 (F-12)', () => {
     expect(canFire(after, 1000 + 19999)).toBe(false)
     expect(canFire(after, 1000 + 20000)).toBe(true)
   })
+  it('2人で始めたゲームでは、残り2人でも押せる', () => {
+    expect(canFire(playing(2), 0)).toBe(true)
+    // 3人以上で始めたゲームは、残り2人で押せなくなる
+    expect(canFire(setOut(playing(3), ids[2]), 0)).toBe(false)
+    // 2人で始めても、1人あがれば押せない
+    expect(canFire(setOut(playing(2), ids[1]), 0)).toBe(false)
+  })
   it('次のゲームになれば、また押せる', () => {
     const s = playing(4, 0, 2)
     expect(canFire({ ...s, self: { ...s.self, usedGameNo: 1 } }, 0)).toBe(true)
@@ -54,6 +61,13 @@ describe('fire の検証 (F-17)', () => {
     const s = setOut(setOut(playing(4), ids[2]), ids[3])
     expect(receiveFire(s, fire(5, { activeCount: 2 }), ids[1], 0)).toBe(s)
     expect(receiveFire(s, fire(5, { activeCount: 3 }), ids[1], 0)).toBe(s)
+  })
+  it('2人で始めたゲームでは、残り2人の fire を受け入れる', () => {
+    const s = receiveFire(playing(2), fire(5, { activeCount: 2 }), ids[1], 1000)
+    expect(s.lastShuffle).toMatchObject({ nonce: 5, activeCount: 2, startAt: 4000 })
+    // 3人で始めたゲームの残り2人では、同じ fire を無視する
+    const three = setOut(playing(3), ids[2])
+    expect(receiveFire(three, fire(5, { activeCount: 2 }), ids[1], 1000)).toBe(three)
   })
   it('20秒以内の再発動は無視する', () => {
     const s = receiveFire(playing(4), fire(5), ids[1], 0)

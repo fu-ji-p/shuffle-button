@@ -1,6 +1,15 @@
 import * as audio from '../audio'
 import { RESULT_MS, ROULETTE_MS, WARNING_MS } from '../config'
-import { diceSeed, FACE_INFO, facesFor, rollFace, rouletteFrames, type Face, type RouletteFrame } from '../dice'
+import {
+  diceSeed,
+  FACE_INFO,
+  faceExtra,
+  facesFor,
+  rollFace,
+  rouletteFrames,
+  type Face,
+  type RouletteFrame,
+} from '../dice'
 import type { RoomController } from '../room'
 import { showElapsed } from '../shuffle'
 import type { Screen } from './common'
@@ -9,12 +18,19 @@ const ARROW = '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 21h52V3l
 const SKULL =
   '<svg viewBox="0 0 100 100" aria-hidden="true"><path fill-rule="evenodd" d="M50 6C25 6 9 23 9 45c0 13 6 23 16 29v10c0 4 3 7 7 7h36c4 0 7-3 7-7V74c10-6 16-16 16-29C91 23 75 6 50 6zM33 36a11 11 0 1 0 0 22a11 11 0 0 0 0-22zm34 0a11 11 0 1 0 0 22a11 11 0 0 0 0-22zM50 58l-6 12h12zM40 78h4v13h-4zm8 0h4v13h-4zm8 0h4v13h-4z"/></svg>'
 
+/** 矢印を n 本並べる。左向きは全体を反転する */
+const arrows = (n: number, left = false) =>
+  `<span class="arrows n${n}${left ? ' flip' : ''}">${ARROW.repeat(n)}</span>`
+
 const ICON: Record<Face, string> = {
-  R1: `<span class="arrows">${ARROW}</span>`,
-  L1: `<span class="arrows flip">${ARROW}</span>`,
-  R2: `<span class="arrows">${ARROW}${ARROW}</span>`,
-  L2: `<span class="arrows flip">${ARROW}${ARROW}</span>`,
-  OPP: `<span class="arrows stack"><span>${ARROW}</span><span class="flip">${ARROW}</span></span>`,
+  R1: arrows(1),
+  L1: arrows(1, true),
+  R2: arrows(2),
+  L2: arrows(2, true),
+  R3: arrows(3),
+  L3: arrows(3, true),
+  R4: arrows(4),
+  SWAP: `<span class="arrows stack"><span>${ARROW}</span><span class="flip">${ARROW}</span></span>`,
   SKULL: `<span class="skull">${SKULL}</span>`,
 }
 
@@ -36,6 +52,7 @@ export function mountShowtime(root: HTMLElement, room: RoomController): Screen {
         <div id="label" class="face-label"></div>
         <div id="icon" class="face-icon"></div>
         <p id="text" class="face-text"></p>
+        <p id="extra" class="face-extra"></p>
         <p class="face-note">「隣」は、まだ手札を持っている人だけで数えます</p>
         <div class="bar"><div id="bar"></div></div>
       </div>
@@ -46,6 +63,7 @@ export function mountShowtime(root: HTMLElement, room: RoomController): Screen {
   const label = $('label')
   const icon = $('icon')
   const text = $('text')
+  const extra = $('extra')
   const bar = $('bar')
 
   let key = ''
@@ -101,6 +119,7 @@ export function mountShowtime(root: HTMLElement, room: RoomController): Screen {
     } else if (stage === 'result') {
       setFace(result)
       text.textContent = FACE_INFO[result].text
+      extra.textContent = faceExtra(result, last.activeCount)
       const left = 1 - (elapsed - WARNING_MS - ROULETTE_MS) / RESULT_MS
       bar.style.transform = `scaleX(${Math.max(0, left).toFixed(3)})`
       if (crossed(prev, elapsed, WARNING_MS + ROULETTE_MS)) {

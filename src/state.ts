@@ -1,5 +1,5 @@
 // 状態と、メッセージを受けて状態を更新する純粋関数。
-import { LOBBY_PRUNE_MS, MAX_PLAYERS, MIN_PLAYERS } from './config'
+import { LOBBY_PRUNE_MS, MAX_PLAYERS, MIN_ACTIVE, MIN_PLAYERS } from './config'
 
 export type Phase = 'lobby' | 'playing'
 
@@ -9,6 +9,10 @@ export interface Shared {
   phase: Phase
   gameNo: number
   rev: number
+  /** ホストが選んだ参加人数 */
+  capacity: number
+  /** ゲーム開始時の人数。ロビーでは 0 */
+  startCount: number
 }
 
 export interface Self {
@@ -67,6 +71,8 @@ export interface GameMsg {
   phase: Phase
   gameNo: number
   rev: number
+  capacity: number
+  startCount: number
 }
 export interface FireMsg {
   gameNo: number
@@ -100,11 +106,13 @@ export function parseHello(v: unknown): HelloMsg | null {
 
 export function parseGame(v: unknown): GameMsg | null {
   if (!isObj(v)) return null
-  const { hostId, phase, gameNo, rev } = v
+  const { hostId, phase, gameNo, rev, capacity, startCount } = v
   if (typeof hostId !== 'string') return null
   if (phase !== 'lobby' && phase !== 'playing') return null
   if (!isInt(gameNo) || !isInt(rev) || gameNo < 0 || rev < 1) return null
-  return { hostId, phase, gameNo, rev }
+  if (!isInt(capacity) || capacity < MIN_PLAYERS || capacity > MAX_PLAYERS) return null
+  if (!isInt(startCount) || startCount < 0 || startCount > MAX_PLAYERS) return null
+  return { hostId, phase, gameNo, rev, capacity, startCount }
 }
 
 export function parseFire(v: unknown): FireMsg | null {
@@ -132,7 +140,8 @@ export function createState(
   return {
     roomCode,
     self,
-    shared: shared ?? { hostId: null, phase: 'lobby', gameNo: 0, rev: 0 },
+    // ホストから game が届くまでは、人数を最大として扱う
+    shared: shared ?? { hostId: null, phase: 'lobby', gameNo: 0, rev: 0, capacity: MAX_PLAYERS, startCount: 0 },
     players: {},
     firedBy: {},
     lastShuffle: null,
@@ -186,13 +195,23 @@ export function applyGame(state: State, msg: GameMsg, senderId: string): State {
   if (!newer) return state
   const next: State = {
     ...state,
-    shared: { hostId: msg.hostId, phase: msg.phase, gameNo: msg.gameNo, rev: msg.rev },
+    shared: {
+      hostId: msg.hostId,
+      phase: msg.phase,
+      gameNo: msg.gameNo,
+      rev: msg.rev,
+      capacity: msg.capacity,
+      startCount: msg.startCount,
+    },
   }
   return msg.gameNo !== cur.gameNo ? resetForNewGame(next) : next
 }
 
 /** ホスト自身が共有の値を変える */
-export function hostUpdate(state: State, patch: Partial<Pick<Shared, 'phase' | 'gameNo'>>): State {
+export function hostUpdate(
+  state: State,
+  patch: Partial<Pick<Shared, 'phase' | 'gameNo' | 'capacity' | 'startCount'>>,
+): State {
   const cur = state.shared
   const next: State = {
     ...state,
@@ -202,8 +221,8 @@ export function hostUpdate(state: State, patch: Partial<Pick<Shared, 'phase' | '
 }
 
 export function gameMsg(state: State): GameMsg | null {
-  const { hostId, phase, gameNo, rev } = state.shared
-  return hostId === null ? null : { hostId, phase, gameNo, rev }
+  const { hostId, phase, gameNo, rev, capacity, startCount } = state.shared
+  return hostId === null ? null : { hostId, phase, gameNo, rev, capacity, startCount }
 }
 
 export function isHost(state: State): boolean {
@@ -224,6 +243,16 @@ export function activeCount(state: State): number {
   return (state.self.out ? 0 : 1) + Object.values(state.players).filter((p) => !p.out).length
 }
 
+/** 発動できる残り人数の下限。2人で始めたゲームだけは残り2人でも発動できる */
+export function minActive(state: State): number {
+  return state.shared.startCount === 2 ? 2 : MIN_ACTIVE
+}
+
+/** ホストが選べる人数の下限(参加済みの人数より少なくはできない) */
+export function minCapacity(state: State): number {
+  return Math.max(MIN_PLAYERS, playerCount(state))
+}
+
 /** 自分が参加者全員とつながっているか */
 export function allConnected(state: State): boolean {
   return Object.values(state.players).every((p) => p.connected)
@@ -237,11 +266,11 @@ export function meshComplete(state: State): boolean {
 
 export type StartBlock = 'need-players' | 'too-many' | 'disconnected' | 'not-ready' | 'mesh' | null
 
-/** ゲームを開始できない理由。開始できるなら null (F-07) */
+/** ゲームを開始できない理由。開始できるなら null (F-07)。人数は選んだ人数ちょうどが条件 */
 export function startBlock(state: State): StartBlock {
   const n = playerCount(state)
-  if (n < MIN_PLAYERS) return 'need-players'
-  if (n > MAX_PLAYERS) return 'too-many'
+  if (n < state.shared.capacity) return 'need-players'
+  if (n > state.shared.capacity) return 'too-many'
   if (!allConnected(state)) return 'disconnected'
   if (!state.self.ready || !Object.values(state.players).every((p) => p.ready)) return 'not-ready'
   if (!meshComplete(state)) return 'mesh'
@@ -258,13 +287,26 @@ export function pickSuccessor(state: State): string {
   return list[0][1]
 }
 
-/** 自分より先に参加した人が定員ぶんいるか(7人目は自分から抜ける) */
+/** 自分より先に参加した人が、選ばれた人数ぶんいるか(超えた人は自分から抜ける) */
 export function isOverCapacity(state: State): boolean {
   const me: [number, string] = [state.self.joinedAt, state.self.playerId]
   const earlier = Object.entries(state.players).filter(
     ([id, p]) => p.connected && (p.joinedAt < me[0] || (p.joinedAt === me[0] && id < me[1])),
   )
-  return earlier.length >= MAX_PLAYERS
+  return earlier.length >= state.shared.capacity
+}
+
+/**
+ * 届いた hello が、選ばれた人数を超えて来た人のものか。
+ * つながっている人だけで人数が埋まっていて、その全員より後から来た知らない人なら true。
+ * (その人は自分から抜けるので、一覧には入れない)
+ */
+export function isExtraPlayer(state: State, msg: HelloMsg): boolean {
+  if (msg.playerId === state.self.playerId || state.players[msg.playerId]) return false
+  const present: Array<[number, string]> = [[state.self.joinedAt, state.self.playerId]]
+  for (const [id, p] of Object.entries(state.players)) if (p.connected) present.push([p.joinedAt, id])
+  if (present.length < state.shared.capacity) return false
+  return present.every(([at, id]) => at < msg.joinedAt || (at === msg.joinedAt && id < msg.playerId))
 }
 
 /** ロビーで切断したまま戻らない人を一覧から外す */

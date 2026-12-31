@@ -164,6 +164,39 @@ p {
   line-height: 1.6;
 }
 
+/* 参加人数のボタン */
+.caps {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.cap {
+  appearance: none;
+  min-height: 48px;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #0f0f17;
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cap[aria-pressed='true'] {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: #111;
+}
+.cap:disabled {
+  color: #44445a;
+  cursor: default;
+}
+.field[hidden] {
+  display: none;
+}
+
 /* ---- トップ ---- */
 
 .top {
@@ -536,6 +569,16 @@ p {
   width: 40vw;
   max-height: 22vh;
 }
+.arrows.n3 svg {
+  width: 28vw;
+}
+.arrows.n4 svg {
+  width: 21vw;
+}
+.arrows.n3,
+.arrows.n4 {
+  gap: 1vw;
+}
 .arrows.flip,
 .arrows .flip {
   transform: scaleX(-1);
@@ -555,9 +598,16 @@ p {
   height: 22vh;
 }
 .face-text,
+.face-extra,
 .face-note,
 .bar {
   visibility: hidden;
+}
+.face-extra {
+  min-height: 1.3em;
+  margin-top: -1vh;
+  font-size: 5.6vw;
+  font-weight: 800;
 }
 .face-text {
   font-size: 7.2vw;
@@ -600,6 +650,7 @@ p {
   color: #fff;
 }
 .showtime[data-stage='result'] .face-text,
+.showtime[data-stage='result'] .face-extra,
 .showtime[data-stage='result'] .face-note,
 .showtime[data-stage='result'] .bar {
   visibility: visible;
@@ -625,4 +676,10 @@ p {
   .showtime[data-stage='warning'] {
     background: var(--red);
   }
+}
+
+/* 「隣」の注意書きは、隣へ渡す出目のときだけ出す */
+.showtime[data-stage='result'][data-face='SWAP'] .face-note,
+.showtime[data-stage='result'][data-face='SKULL'] .face-note {
+  visibility: hidden;
 }

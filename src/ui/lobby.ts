@@ -1,9 +1,8 @@
 import QRCode from 'qrcode'
-import { MAX_PLAYERS, MIN_PLAYERS } from '../config'
 import type { RoomController } from '../room'
-import { meshComplete, playerCount, startBlock, type StartBlock } from '../state'
+import { meshComplete, minCapacity, playerCount, startBlock, type StartBlock } from '../state'
 import { wakeLockSupported } from '../wakelock'
-import { esc, WIFI_HELP, WIFI_TIP, type Screen } from './common'
+import { capacityButtons, esc, syncCapacityButtons, WIFI_HELP, WIFI_TIP, type Screen } from './common'
 
 export interface LobbyOptions {
   onReady(ready: boolean): void
@@ -11,8 +10,8 @@ export interface LobbyOptions {
 }
 
 const BLOCK_TEXT: Record<Exclude<StartBlock, null>, string> = {
-  'need-players': `${MIN_PLAYERS}人そろうと開始できます`,
-  'too-many': `参加できるのは${MAX_PLAYERS}人までです`,
+  'need-players': '人数がそろうと開始できます',
+  'too-many': '選んだ人数より多く参加しています',
   disconnected: '接続が切れている人がいます',
   'not-ready': '全員の「準備OK」を待っています',
   mesh: '全員が互いにつながるのを待っています',
@@ -42,6 +41,10 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
       <div class="qr-wrap"><img id="qr" class="qr" alt="参加用のQRコード" /></div>
       <p class="tip">QRコードを読み取るか、コードを入力して参加します。<br />${WIFI_TIP}</p>
       <div id="dyn"></div>
+      <div id="capBox" class="field" hidden>
+        <span>参加人数を選び直す(参加済みの人数より少なくはできません)</span>
+        ${capacityButtons()}
+      </div>
       <button id="ready" class="btn primary"></button>
       <button id="start" class="btn go" hidden>ゲーム開始</button>
       <p id="startNote" class="note"></p>
@@ -51,7 +54,7 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
           <li>ゲームが始まると画面が真っ黒になります。スマホを膝の上などに置きます。</li>
           <li>ジョーカーを持っている人は、画面のどこかを約1秒長押しします。押した端末には何も出ません。</li>
           <li>3秒後、全員の画面で同時に「SHUFFLE TIME」が始まります。出目の指示どおりに手札を渡します。</li>
-          <li>押せるのは1ゲームに1人1回まで。残り2人になると押せません。</li>
+          <li>押せるのは1ゲームに1人1回まで。残り2人になると押せません(2人で始めたゲームでは押せます)。</li>
           <li>あがったら、画面の右上の「あがり」を2回タップします。</li>
         </ol>
       </section>
@@ -69,6 +72,11 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
       $<HTMLImageElement>('qr').src = src
     })
     .catch(() => {})
+
+  const capBox = $('capBox')
+  for (const b of capBox.querySelectorAll<HTMLButtonElement>('.cap')) {
+    b.addEventListener('click', () => room.setCapacity(Number(b.dataset.cap)))
+  }
 
   ready.addEventListener('click', () => opts.onReady(!room.state.self.ready))
   start.addEventListener('click', () => room.startGame())
@@ -107,6 +115,7 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
       .join('')
 
     const n = playerCount(s)
+    const cap = s.shared.capacity
     let mesh = ''
     if (n === 1) mesh = '<p class="mesh">ほかの参加者を待っています…</p>'
     else if (meshComplete(s)) mesh = '<p class="mesh ok">全員が互いにつながっています</p>'
@@ -119,7 +128,7 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
     if (!wakeLockSupported) alerts.push('この端末は画面の点灯を保てません。自動ロックをオフにしてください')
 
     const html = `
-      <h2 class="list-head">参加者 <span>${n} / ${MAX_PLAYERS}人</span></h2>
+      <h2 class="list-head">参加者 <span>${hostId === null ? `${n}人` : `${cap}人中${n}人`}</span></h2>
       <ul class="players">${list}</ul>
       ${mesh}
       ${alerts.map((a) => `<p class="alert">${esc(a)}</p>`).join('')}`
@@ -131,12 +140,17 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
     ready.textContent = s.self.ready ? '準備OK ✓(タップで取り消し)' : '準備OK'
     ready.classList.toggle('done', s.self.ready)
 
+    capBox.hidden = !room.isHost
+    if (room.isHost) syncCapacityButtons(capBox, cap, minCapacity(s))
+
     const block = startBlock(s)
     start.hidden = !room.isHost
     start.disabled = block !== null
     startNote.textContent = room.isHost
       ? block
-        ? BLOCK_TEXT[block]
+        ? block === 'need-players'
+          ? `あと${cap - n}人そろうと開始できます`
+          : BLOCK_TEXT[block]
         : '全員そろいました。開始できます'
       : hostId === null
         ? ''

@@ -1,5 +1,11 @@
 // 作成・参加・あがり・次のゲーム・ホスト引き継ぎ。通信と状態をつなぐ。
-import { COLLISION_WINDOW_MS, HOST_TIMEOUT_MS, MESH_WARNING_MS } from './config'
+import {
+  COLLISION_WINDOW_MS,
+  DEFAULT_CAPACITY,
+  HOST_TIMEOUT_MS,
+  MAX_PLAYERS,
+  MESH_WARNING_MS,
+} from './config'
 import { connect, type MsgType, type Net } from './net'
 import { applySync, canFire, confirmUsed, makeFire, receiveFire, syncMsg } from './shuffle'
 import {
@@ -9,9 +15,11 @@ import {
   createState,
   gameMsg,
   hostUpdate,
+  isExtraPlayer,
   isHost,
   isOverCapacity,
   meshComplete,
+  minCapacity,
   parseFire,
   parseGame,
   parseHello,
@@ -58,6 +66,7 @@ export class RoomController {
     private saved: Saved,
     roomCode: string,
     asHost: boolean,
+    capacity = DEFAULT_CAPACITY,
   ) {
     const old = saved.session?.roomCode === roomCode ? saved.session : null
     const playerId = saved.playerId
@@ -72,7 +81,12 @@ export class RoomController {
         joinedAt: old?.joinedAt ?? Date.now(),
         usedGameNo: old?.usedGameNo ?? 0,
       },
-      old?.shared ?? (asHost ? { hostId: playerId, phase: 'lobby', gameNo: 0, rev: 1 } : undefined),
+      old
+        ? // 古い版で保存した値には人数がないので補う
+          { ...old.shared, capacity: old.shared.capacity ?? MAX_PLAYERS, startCount: old.shared.startCount ?? 0 }
+        : asHost
+          ? { hostId: playerId, phase: 'lobby', gameNo: 0, rev: 1, capacity, startCount: 0 }
+          : undefined,
       old?.lastSeq ?? 0,
     )
     this.persist()
@@ -115,19 +129,35 @@ export class RoomController {
     this.update({ ...this.state, self: { ...this.state.self, out } })
   }
 
+  /** ホストがロビーで参加人数を選び直す。参加済みの人数より少なくはできない */
+  setCapacity(capacity: number) {
+    const s = this.state
+    if (!this.isHost || s.shared.phase !== 'lobby' || capacity === s.shared.capacity) return
+    if (!Number.isInteger(capacity) || capacity < minCapacity(s) || capacity > MAX_PLAYERS) return
+    this.hostSet({ capacity })
+  }
+
   startGame() {
     if (!this.isHost || startBlock(this.state) !== null) return
-    this.hostSet({ phase: 'playing', gameNo: this.state.shared.gameNo + 1 })
+    this.beginGame()
   }
 
   nextGame() {
     if (!this.isHost) return
-    this.hostSet({ phase: 'playing', gameNo: this.state.shared.gameNo + 1 })
+    this.beginGame()
   }
 
   backToLobby() {
     if (!this.isHost) return
-    this.hostSet({ phase: 'lobby' })
+    this.hostSet({ phase: 'lobby', startCount: 0 })
+  }
+
+  private beginGame() {
+    this.hostSet({
+      phase: 'playing',
+      gameNo: this.state.shared.gameNo + 1,
+      startCount: playerCount(this.state),
+    })
   }
 
   /** 長押しが成立したときに呼ぶ。条件を満たさなければ黙って何もしない (F-13) */
@@ -181,13 +211,12 @@ export class RoomController {
     if (type === 'hello') {
       const msg = parseHello(data)
       if (!msg || msg.playerId === this.state.self.playerId) return
+      // 人数を超えて来た人は一覧に入れない(相手は自分から抜ける)
+      if (isExtraPlayer(this.state, msg)) return
       this.peerToPlayer.set(peerId, msg.playerId)
       this.net.setExpectPeers(true)
       const next = applyHello(this.state, msg)
-      if (next.shared.phase === 'lobby' && isOverCapacity(next)) {
-        void this.leave('このルームは満員です(6人まで)')
-        return
-      }
+      if (this.leaveIfFull(next)) return
       this.update(next)
       return
     }
@@ -197,7 +226,10 @@ export class RoomController {
 
     if (type === 'game') {
       const msg = parseGame(data)
-      if (msg) this.update(applyGame(this.state, msg, senderId))
+      if (!msg) return
+      const next = applyGame(this.state, msg, senderId)
+      if (this.leaveIfFull(next)) return
+      this.update(next)
     } else if (type === 'fire') {
       const msg = parseFire(data)
       if (msg) this.update(receiveFire(this.state, msg, senderId, now()))
@@ -208,6 +240,13 @@ export class RoomController {
   }
 
   // ---- 内部 ----
+
+  /** 選ばれた人数を超えて参加していたら、自分から抜ける */
+  private leaveIfFull(next: State): boolean {
+    if (!isOverCapacity(next)) return false
+    void this.leave(`このルームは満員です(${next.shared.capacity}人まで)`)
+    return true
+  }
 
   private hostSet(patch: Parameters<typeof hostUpdate>[1]) {
     this.update(hostUpdate(this.state, patch))

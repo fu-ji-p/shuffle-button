@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DICE, ROULETTE_MS } from '../src/config'
-import { diceSeed, facesFor, fnv1a32, rollFace, rouletteFrames, type Face } from '../src/dice'
-
-const count = (faces: readonly Face[]) =>
-  faces.reduce<Record<string, number>>((m, f) => ({ ...m, [f]: (m[f] ?? 0) + 1 }), {})
+import { diceSeed, faceExtra, facesFor, fnv1a32, rollFace, rouletteFrames } from '../src/dice'
 
 describe('fnv1a32', () => {
   it('既知の値と一致する', () => {
@@ -13,41 +10,66 @@ describe('fnv1a32', () => {
   })
 })
 
-describe('6面の配分', () => {
-  it('どの人数でも6面ある', () => {
-    for (const faces of Object.values(DICE)) expect(faces).toHaveLength(6)
+describe('人数別の出目の一覧', () => {
+  it('2〜8人それぞれの一覧が仕様どおり', () => {
+    expect(facesFor(2)).toEqual(['SWAP', 'SWAP', 'SKULL'])
+    expect(facesFor(3)).toEqual(['R1', 'L1', 'SKULL'])
+    expect(facesFor(4)).toEqual(['R1', 'L1', 'R2', 'SKULL'])
+    expect(facesFor(5)).toEqual(['R1', 'L1', 'R2', 'L2', 'SKULL', 'SKULL'])
+    expect(facesFor(6)).toEqual(['R1', 'L1', 'R2', 'L2', 'R3', 'SKULL', 'SKULL'])
+    expect(facesFor(7)).toEqual(['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'SKULL', 'SKULL'])
+    expect(facesFor(8)).toEqual(['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'R4', 'SKULL', 'SKULL'])
   })
-  it('3人: 右1×2 左1×2 ドクロ×2', () => {
-    expect(count(facesFor(3))).toEqual({ R1: 2, L1: 2, SKULL: 2 })
+  it('設定にあるのは2〜8人だけで、「交換」は2人のときだけ出る', () => {
+    expect(Object.keys(DICE).map(Number)).toEqual([2, 3, 4, 5, 6, 7, 8])
+    for (let n = 3; n <= 8; n++) expect(facesFor(n)).not.toContain('SWAP')
   })
-  it('4人: 右1×2 左1×2 対面×1 ドクロ×1', () => {
-    expect(count(facesFor(4))).toEqual({ R1: 2, L1: 2, OPP: 1, SKULL: 1 })
-  })
-  it('5人以上: 右1 左1 右2 左2 ドクロ×2', () => {
-    const want = { R1: 1, L1: 1, R2: 1, L2: 1, SKULL: 2 }
-    expect(count(facesFor(5))).toEqual(want)
-    expect(count(facesFor(6))).toEqual(want)
+  it('範囲外の人数は近い方の一覧を使う', () => {
+    expect(facesFor(1)).toBe(facesFor(2))
+    expect(facesFor(9)).toBe(facesFor(8))
   })
 })
 
 describe('出目', () => {
   it('同じ入力なら必ず同じ出目になる', () => {
-    for (let nonce = 0; nonce < 200; nonce++) {
-      const a = rollFace('ABC234', 3, 7, nonce * 7919, 4)
-      const b = rollFace('ABC234', 3, 7, nonce * 7919, 4)
-      expect(a).toBe(b)
-      expect(facesFor(4)).toContain(a)
+    for (let n = 2; n <= 8; n++) {
+      for (let nonce = 0; nonce < 100; nonce++) {
+        const a = rollFace('ABC234', 3, 7, nonce * 7919, n)
+        expect(rollFace('ABC234', 3, 7, nonce * 7919, n)).toBe(a)
+        expect(facesFor(n)).toContain(a)
+      }
     }
   })
-  it('ハッシュを6で割った余りの面を選ぶ', () => {
+  it('ハッシュを面の数で割った余りの面を選ぶ', () => {
     const seed = diceSeed('ABC234', 1, 1, 12345)
     expect(seed).toBe(fnv1a32('ABC234:1:1:12345'))
-    expect(rollFace('ABC234', 1, 1, 12345, 5)).toBe(facesFor(5)[seed % 6])
+    for (let n = 2; n <= 8; n++) {
+      const faces = facesFor(n)
+      expect(rollFace('ABC234', 1, 1, 12345, n)).toBe(faces[seed % faces.length])
+    }
   })
-  it('乱数を変えると6面がおおむね均等に出る', () => {
-    const hits = new Array(6).fill(0)
-    for (let nonce = 0; nonce < 6000; nonce++) hits[diceSeed('ABC234', 1, 1, nonce * 2654435761) % 6]++
-    for (const h of hits) expect(h).toBeGreaterThan(800)
+  it('乱数を変えると、どの人数でも各面がおおむね等確率で出る', () => {
+    for (let n = 2; n <= 8; n++) {
+      const size = facesFor(n).length
+      const hits = new Array(size).fill(0)
+      const total = size * 1000
+      for (let nonce = 0; nonce < total; nonce++) hits[diceSeed('ABC234', 1, 1, nonce * 2654435761) % size]++
+      for (const h of hits) expect(h).toBeGreaterThan(800)
+    }
+  })
+})
+
+describe('指示文に添える一言', () => {
+  it('残り人数が偶数のときの最も遠い出目にだけ「向かいの人と交換」と添える', () => {
+    expect(faceExtra('R2', 4)).toBe('向かいの人と交換')
+    expect(faceExtra('R3', 6)).toBe('向かいの人と交換')
+    expect(faceExtra('R4', 8)).toBe('向かいの人と交換')
+    expect(faceExtra('R1', 4)).toBe('')
+    expect(faceExtra('R2', 5)).toBe('')
+    expect(faceExtra('R2', 6)).toBe('')
+    expect(faceExtra('R3', 7)).toBe('')
+    expect(faceExtra('SWAP', 2)).toBe('')
+    expect(faceExtra('SKULL', 4)).toBe('')
   })
 })
 
@@ -61,11 +83,13 @@ describe('ルーレット', () => {
     expect(a[0].at).toBe(0)
     expect(a.at(-1)!.at).toBeLessThan(ROULETTE_MS)
   })
-  it('隣り合うコマは違う面で、間隔は徐々に広がる', () => {
-    const f = rouletteFrames(7, facesFor(3), 'SKULL')
-    for (let i = 1; i < f.length; i++) {
-      expect(f[i].face).not.toBe(f[i - 1].face)
-      if (i > 1) expect(f[i].at - f[i - 1].at).toBeGreaterThanOrEqual(f[i - 1].at - f[i - 2].at - 1)
+  it('隣り合うコマは違う面で、間隔は徐々に広がる(面が2種類の2人でも)', () => {
+    for (const n of [2, 3, 8]) {
+      const f = rouletteFrames(7, facesFor(n), 'SKULL')
+      for (let i = 1; i < f.length; i++) {
+        expect(f[i].face).not.toBe(f[i - 1].face)
+        if (i > 1) expect(f[i].at - f[i - 1].at).toBeGreaterThanOrEqual(f[i - 1].at - f[i - 2].at - 1)
+      }
     }
   })
 })

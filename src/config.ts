@@ -4,17 +4,26 @@ import type { Face } from './dice'
 /** Trystero の appId。アプリ固有の固定文字列 */
 export const APP_ID = 'kfj-babanuki-shuffle-button-v1'
 
-export const MIN_PLAYERS = 3
-export const MAX_PLAYERS = 6
+/** ホストが選べる参加人数 */
+export const MIN_PLAYERS = 2
+export const MAX_PLAYERS = 8
+export const DEFAULT_CAPACITY = 4
+
+/** 発動できる残り人数の下限。2人で始めたゲームだけは残り2人でも発動できる */
+export const MIN_ACTIVE = 3
 
 /**
- * 残り人数ごとの6面の内訳(仮の配分)。必ず6個ずつ書く。
- * 5 は「5人以上」を表す。
+ * 残り人数ごとの出目の一覧(仮の配分)。面の数は決まっておらず、各面は等確率。
+ * 同じ面を複数書くと、そのぶん出やすくなる。
  */
-export const DICE: Record<3 | 4 | 5, readonly Face[]> = {
-  3: ['R1', 'R1', 'L1', 'L1', 'SKULL', 'SKULL'],
-  4: ['R1', 'R1', 'L1', 'L1', 'OPP', 'SKULL'],
+export const DICE: Record<number, readonly Face[]> = {
+  2: ['SWAP', 'SWAP', 'SKULL'],
+  3: ['R1', 'L1', 'SKULL'],
+  4: ['R1', 'L1', 'R2', 'SKULL'],
   5: ['R1', 'L1', 'R2', 'L2', 'SKULL', 'SKULL'],
+  6: ['R1', 'L1', 'R2', 'L2', 'R3', 'SKULL', 'SKULL'],
+  7: ['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'SKULL', 'SKULL'],
+  8: ['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'R4', 'SKULL', 'SKULL'],
 }
 
 /** 長押しの成立時間 (F-10) */

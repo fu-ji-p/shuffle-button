@@ -1,3 +1,5 @@
+import { MAX_PLAYERS, MIN_PLAYERS } from '../config'
+
 export interface Screen {
   /** 状態が変わったとき、および一定間隔で呼ばれる */
   update(): void
@@ -11,3 +13,21 @@ export function esc(s: string): string {
 export const WIFI_TIP = '全員が同じWi-Fiにつなぐとつながりやすくなります'
 export const WIFI_HELP =
   '同じWi-Fiにつないでいるか確認してください。つながらないWi-Fiではテザリングを試してください'
+
+/** 参加人数(2〜8人)を選ぶボタンの並び */
+export function capacityButtons(): string {
+  let html = ''
+  for (let n = MIN_PLAYERS; n <= MAX_PLAYERS; n++) {
+    html += `<button type="button" class="cap" data-cap="${n}" aria-pressed="false">${n}</button>`
+  }
+  return `<div class="caps" role="group" aria-label="参加人数">${html}</div>`
+}
+
+/** 選択中の人数と、選べない人数(min 未満)を反映する */
+export function syncCapacityButtons(root: ParentNode, selected: number, min = MIN_PLAYERS): void {
+  for (const b of root.querySelectorAll<HTMLButtonElement>('.cap')) {
+    const n = Number(b.dataset.cap)
+    b.setAttribute('aria-pressed', String(n === selected))
+    b.disabled = n < min
+  }
+}

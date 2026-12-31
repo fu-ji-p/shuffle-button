@@ -27,8 +27,8 @@ function wantedScreen(): ScreenName {
   return showElapsed(room.state, performance.now()) === null ? 'standby' : 'showtime'
 }
 
-function enter(code: string, asHost: boolean) {
-  room = new RoomController(saved, code, asHost)
+function enter(code: string, asHost: boolean, capacity?: number) {
+  room = new RoomController(saved, code, asHost, capacity)
   room.subscribe(render)
   // 読み込み直しても同じルームに戻れるよう、URL にルームコードを残す
   const url = new URL(location.href)
@@ -55,10 +55,10 @@ function mount(name: ScreenName): Screen {
         name: saved.name,
         code: urlRoom,
         message: topMessage,
-        onCreate(name) {
+        onCreate(name, capacity) {
           saved.name = name
           save(saved)
-          enter(newRoomCode(), true)
+          enter(newRoomCode(), true, capacity)
         },
         onJoin(name, code) {
           saved.name = name

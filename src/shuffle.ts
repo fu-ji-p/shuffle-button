@@ -4,10 +4,9 @@ import {
   COOLDOWN_MS,
   COOLDOWN_VERIFY_MS,
   FIRE_DELAY_MS,
-  MIN_PLAYERS,
   SHOW_TOTAL_MS,
 } from './config'
-import { activeCount, allConnected, type FireMsg, type State, type SyncMsg } from './state'
+import { activeCount, allConnected, minActive, type FireMsg, type State, type SyncMsg } from './state'
 
 /** 自分が今、発動できるか (F-12) */
 export function canFire(state: State, now: number): boolean {
@@ -16,7 +15,7 @@ export function canFire(state: State, now: number): boolean {
   if (self.usedGameNo === shared.gameNo) return false // (b)
   if (firedBy[shared.gameNo]?.includes(self.playerId)) return false
   if (self.out) return false // (c)
-  if (activeCount(state) < MIN_PLAYERS) return false // (d)
+  if (activeCount(state) < minActive(state)) return false // (d)
   if (lastShuffle && now - lastShuffle.receivedAt < COOLDOWN_MS) return false // (e)
   if (!allConnected(state)) return false // (f)
   return true
@@ -44,7 +43,8 @@ function withFired(firedBy: Record<number, string[]>, gameNo: number, add: strin
 export function receiveFire(state: State, fire: FireMsg, senderId: string, now: number): State {
   const { shared, self, players, lastShuffle: last } = state
   if (shared.phase !== 'playing' || fire.gameNo !== shared.gameNo) return state
-  if (fire.activeCount < MIN_PLAYERS || activeCount(state) < MIN_PLAYERS) return state
+  const min = minActive(state)
+  if (fire.activeCount < min || activeCount(state) < min) return state
 
   const sender = senderId === self.playerId ? self : players[senderId]
   if (!sender || sender.out) return state

@@ -1,12 +1,13 @@
+import { DEFAULT_CAPACITY } from '../config'
 import { normalizeCode } from '../room'
 import { clipName } from '../state'
-import { esc, WIFI_TIP, type Screen } from './common'
+import { capacityButtons, esc, syncCapacityButtons, WIFI_TIP, type Screen } from './common'
 
 export interface TopOptions {
   name: string
   code: string
   message: string
-  onCreate(name: string): void
+  onCreate(name: string, capacity: number): void
   onJoin(name: string, code: string): void
 }
 
@@ -24,6 +25,10 @@ export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
         <input id="name" type="text" maxlength="8" autocomplete="off" enterkeyhint="done"
           placeholder="例: たろう" value="${esc(opts.name)}" />
       </label>
+      <div class="field">
+        <span>参加人数(ルームを作る人が選びます)</span>
+        ${capacityButtons()}
+      </div>
       <button id="create" class="btn primary">ルームを作る</button>
       <div class="divider"><span>または</span></div>
       <label class="field">
@@ -55,9 +60,17 @@ export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
   code.addEventListener('input', () => {
     code.value = normalizeCode(code.value)
   })
+  let capacity = DEFAULT_CAPACITY
+  syncCapacityButtons(root, capacity)
+  for (const b of root.querySelectorAll<HTMLButtonElement>('.cap')) {
+    b.addEventListener('click', () => {
+      capacity = Number(b.dataset.cap)
+      syncCapacityButtons(root, capacity)
+    })
+  }
   $('create').addEventListener('click', () => {
     const n = readName()
-    if (n) opts.onCreate(n)
+    if (n) opts.onCreate(n, capacity)
   })
   const join = () => {
     const n = readName()
