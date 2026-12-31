@@ -241,6 +241,28 @@ p {
   background: var(--line);
 }
 
+/* Ko-fi のリンク(トップ画面だけ) */
+.kofi {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.kofi p {
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.kofi a {
+  display: inline-block;
+}
+.kofi img {
+  display: block;
+  height: 36px;
+  border-radius: 6px;
+}
+
 /* ---- ロビー ---- */
 
 .room-head {

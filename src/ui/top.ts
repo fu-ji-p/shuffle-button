@@ -40,6 +40,12 @@ export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
       <button id="join" class="btn">参加する</button>
       <p id="error" class="error" role="alert"></p>
       <p class="tip">${WIFI_TIP}</p>
+      <div class="kofi">
+        <p>☕ このアプリが役に立ったら、コーヒー1杯分の支援をいただけると嬉しいです</p>
+        <a href="https://ko-fi.com/fu_ji_p" target="_blank" rel="noopener noreferrer" aria-label="Ko-fiでサポートする">
+          <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Ko-fi でサポートする" height="36" />
+        </a>
+      </div>
     </main>`
 
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!
