@@ -14,12 +14,11 @@ const BLOCK_TEXT: Record<Exclude<StartBlock, null>, string> = {
   'too-many': '選んだ人数より多く参加しています',
   disconnected: '接続が切れている人がいます',
   'not-ready': '全員の「準備OK」を待っています',
-  mesh: '全員が互いにつながるのを待っています',
+  mesh: '全員がつながるのを待っています',
 }
 
 const NET_ERROR_TEXT: Record<string, string> = {
-  'relay-failed': '引き合わせ用の公開リレーにつながりません。時間をおいて試してください',
-  'peer-connect-failed': '端末同士を直接つなげませんでした',
+  'relay-failed': '中継サーバーにつながりません。通信環境を確認して、時間をおいて試してください',
 }
 
 export function joinUrl(roomCode: string): string {
@@ -80,14 +79,8 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
 
   ready.addEventListener('click', () => opts.onReady(!room.state.self.ready))
   start.addEventListener('click', () => room.startGame())
-  let leaveArmed = 0
-  $('leave').addEventListener('click', (e) => {
-    const btn = e.currentTarget as HTMLButtonElement
-    if (Date.now() - leaveArmed < 3000) return opts.onLeave()
-    leaveArmed = Date.now()
-    btn.textContent = 'もう一度タップでルームを出る'
-    setTimeout(() => (btn.textContent = 'ルームを出る'), 3000)
-  })
+  // 1回のタップで出る(同じコードを入れれば戻れるので、確認は挟まない)
+  $('leave').addEventListener('click', () => opts.onLeave())
 
   let lastHtml = ''
 
@@ -118,7 +111,7 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
     const cap = s.shared.capacity
     let mesh = ''
     if (n === 1) mesh = '<p class="mesh">ほかの参加者を待っています…</p>'
-    else if (meshComplete(s)) mesh = '<p class="mesh ok">全員が互いにつながっています</p>'
+    else if (meshComplete(s)) mesh = '<p class="mesh ok">全員がつながっています</p>'
     else mesh = '<p class="mesh">接続を確認しています…</p>'
 
     const alerts: string[] = []

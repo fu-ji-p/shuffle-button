@@ -57,8 +57,6 @@ export function mountStandby(root: HTMLElement, room: RoomController, opts: Stan
 
   $('menuBtn').addEventListener('click', () => {
     menu.hidden = !menu.hidden
-    leaveArmed = 0
-    update()
   })
   $('close').addEventListener('click', () => (menu.hidden = true))
   $('next').addEventListener('click', () => {
@@ -69,12 +67,8 @@ export function mountStandby(root: HTMLElement, room: RoomController, opts: Stan
     menu.hidden = true
     room.backToLobby()
   })
-  let leaveArmed = 0
-  $('leave').addEventListener('click', () => {
-    if (Date.now() - leaveArmed < ARM_MS) return opts.onLeave()
-    leaveArmed = Date.now()
-    update()
-  })
+  // メニューを開いてから押すので、1回のタップで出る
+  $('leave').addEventListener('click', () => opts.onLeave())
 
   function update() {
     const s = room.state
@@ -90,7 +84,6 @@ export function mountStandby(root: HTMLElement, room: RoomController, opts: Stan
     // 接続が切れている間だけ赤い点を出す。自分が使用済みかどうかは出さない
     dot.hidden = allConnected(s)
     for (const el of root.querySelectorAll<HTMLElement>('.host-only')) el.hidden = !room.isHost
-    $('leave').textContent = Date.now() - leaveArmed < ARM_MS ? 'もう一度タップで出る' : 'ルームを出る'
   }
 
   update()

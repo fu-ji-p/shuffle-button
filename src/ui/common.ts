@@ -10,9 +10,9 @@ export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 }
 
-export const WIFI_TIP = '全員が同じWi-Fiにつなぐとつながりやすくなります'
+export const WIFI_TIP = 'インターネットにつながっていれば、Wi-Fiでもモバイル回線でも遊べます'
 export const WIFI_HELP =
-  '同じWi-Fiにつないでいるか確認してください。つながらないWi-Fiではテザリングを試してください'
+  'つながらない人がいます。全員がこのページを読み込み直してください。それでもだめなら、Wi-Fiを切ってモバイル回線で試してください'
 
 /** 参加人数(2〜8人)を選ぶボタンの並び */
 export function capacityButtons(): string {

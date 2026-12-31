@@ -37,11 +37,12 @@ function enter(code: string, asHost: boolean, capacity?: number) {
   render()
 }
 
-async function leave() {
+function leave() {
   const r = room
   if (!r) return
   room = null
-  await r.leave()
+  // 画面と URL を先に戻す。通信の後始末は待たない(つながりかけの相手がいると時間がかかる)
+  void r.leave()
   const url = new URL(location.href)
   url.searchParams.delete('room')
   history.replaceState(null, '', url)
@@ -74,10 +75,10 @@ function mount(name: ScreenName): Screen {
           if (ready) audio.chime()
           room?.setReady(ready)
         },
-        onLeave: () => void leave(),
+        onLeave: leave,
       })
     case 'standby':
-      return mountStandby(root, room!, { onLeave: () => void leave() })
+      return mountStandby(root, room!, { onLeave: leave })
     case 'showtime':
       return mountShowtime(root, room!)
   }

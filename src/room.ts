@@ -5,6 +5,7 @@ import {
   HOST_TIMEOUT_MS,
   MAX_PLAYERS,
   MESH_WARNING_MS,
+  RESEND_INTERVAL_MS,
 } from './config'
 import { connect, type MsgType, type Net } from './net'
 import { applySync, canFire, confirmUsed, makeFire, receiveFire, syncMsg } from './shuffle'
@@ -47,6 +48,9 @@ export function normalizeCode(input: string): string {
 
 const now = () => performance.now()
 
+/** 送った fire が戻ってくるのを待つ時間 */
+const FIRE_ECHO_WAIT_MS = 3000
+
 export class RoomController {
   state: State
   /** 直近の通信エラーの種類(ロビーに小さく出す) */
@@ -60,6 +64,8 @@ export class RoomController {
   private lastHello = ''
   private hostAbsentSince: number | null = null
   private troubleSince: number | null = null
+  private fireSentAt: number | null = null
+  private lastResendAt = 0
   private timer: ReturnType<typeof setInterval>
 
   constructor(
@@ -96,11 +102,10 @@ export class RoomController {
       onPeerLeave: (peerId) => this.onPeerLeave(peerId),
       onMessage: (type, data, peerId) => this.onMessage(type, data, peerId),
       onError: (code) => {
-        this.netError = code
+        this.netError = code || null
         this.emit()
       },
     })
-    this.net.setExpectPeers(!asHost || old !== null)
     this.timer = setInterval(() => this.housekeeping(), 1000)
   }
 
@@ -163,14 +168,14 @@ export class RoomController {
   /** 長押しが成立したときに呼ぶ。条件を満たさなければ黙って何もしない (F-13) */
   press() {
     const t = now()
-    if (!canFire(this.state, t)) return
+    if (!canFire(this.state, t) || !this.net.online()) return
+    // 送った fire が中継から戻るまでは、重ねて送らない
+    if (this.fireSentAt !== null && t - this.fireSentAt < FIRE_ECHO_WAIT_MS) return
+    this.fireSentAt = t
     const nonce = crypto.getRandomValues(new Uint32Array(1))[0]
-    const fire = makeFire(this.state, nonce)
-    const next = receiveFire(this.state, fire, this.state.self.playerId, t)
-    if (next === this.state) return
-    this.net.send('fire', fire)
-    this.update(next)
-    setTimeout(() => this.update(confirmUsed(this.state, fire)), COLLISION_WINDOW_MS)
+    // ここでは予約しない。中継から戻ってきた自分の fire を、他の端末と同じように受信して予約する。
+    // こうすると、押した端末だけ演出が早く始まることがない
+    this.net.send('fire', makeFire(this.state, nonce))
   }
 
   async leave(reason = '') {
@@ -214,10 +219,19 @@ export class RoomController {
       // 人数を超えて来た人は一覧に入れない(相手は自分から抜ける)
       if (isExtraPlayer(this.state, msg)) return
       this.peerToPlayer.set(peerId, msg.playerId)
-      this.net.setExpectPeers(true)
       const next = applyHello(this.state, msg)
       if (this.leaveIfFull(next)) return
       this.update(next)
+      return
+    }
+
+    // 自分が送った fire が中継から戻ってきた
+    if (peerId === this.net.selfId) {
+      const msg = type === 'fire' ? parseFire(data) : null
+      if (!msg) return
+      this.fireSentAt = null
+      this.update(receiveFire(this.state, msg, this.state.self.playerId, now()))
+      setTimeout(() => this.update(confirmUsed(this.state, msg)), COLLISION_WINDOW_MS)
       return
     }
 
@@ -292,6 +306,17 @@ export class RoomController {
     if (this.closedReason !== null) return
     const t = now()
     const s = this.state
+
+    // 中継は取りこぼすことがあるので、自分の状態を定期的に送り直す。
+    // どれも「同じ内容なら何も起きない」メッセージなので、重ねて届いても問題ない
+    if (t - this.lastResendAt >= RESEND_INTERVAL_MS && this.net.peerIds().length > 0) {
+      this.lastResendAt = t
+      this.net.send('hello', selfHello(s))
+      const game = this.isHost ? gameMsg(s) : null
+      if (game) this.net.send('game', game)
+      const sync = syncMsg(s, t)
+      if (sync) this.net.send('sync', sync)
+    }
 
     // ホストが戻らなければ、参加順が最も早い人が引き継ぐ (F-42)
     const hostId = s.shared.hostId
