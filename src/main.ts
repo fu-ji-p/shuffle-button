@@ -3,7 +3,7 @@ import './styles.css'
 import * as audio from './audio'
 import { newRoomCode, normalizeCode, RoomController } from './room'
 import { showElapsed } from './shuffle'
-import { load, save } from './storage'
+import { load, rejoinable, save } from './storage'
 import type { Screen } from './ui/common'
 import { mountLobby } from './ui/lobby'
 import { mountShowtime } from './ui/showtime'
@@ -73,6 +73,10 @@ function mount(name: ScreenName): Screen {
           save(saved)
           enter(code, false)
         },
+        rejoinCode: rejoinable(saved)?.roomCode ?? null,
+        onRejoin(code) {
+          enter(code, false)
+        },
         onHome() {
           clearRoomInUrl()
           current = null
@@ -101,7 +105,7 @@ function render() {
   if (room && room.closedReason !== null) {
     topMessage = room.closedReason
     // なくなったルームの参加画面は出さず、普段のトップ画面へ戻す
-    if (room.closedByHost) clearRoomInUrl()
+    if (room.roomGone) clearRoomInUrl()
     room = null
   }
   const name = wantedScreen()

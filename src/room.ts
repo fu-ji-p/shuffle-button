@@ -6,6 +6,7 @@ import {
   MAX_PLAYERS,
   MESH_WARNING_MS,
   NEW_GAME_NOTICE_MS,
+  REJOIN_EMPTY_MS,
   RESEND_INTERVAL_MS,
 } from './config'
 import { connect, type MsgType, type Net } from './net'
@@ -35,7 +36,7 @@ import {
   startBlock,
   type State,
 } from './state'
-import { save, type Saved } from './storage'
+import { rejoinable, save, type Saved } from './storage'
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // I O 0 1 は紛らわしいので使わない
 
@@ -59,8 +60,8 @@ export class RoomController {
   netError: string | null = null
   /** ルームから外れた理由(ふりがな付きの HTML)。入っている間は null */
   closedReason: string | null = null
-  /** ホストがルームを閉じたために外れたとき true */
-  closedByHost = false
+  /** ホストが閉じた、または戻ったらだれもいなかったために外れたとき true */
+  roomGone = false
 
   private net: Net
   private peerToPlayer = new Map<string, string>()
@@ -71,6 +72,9 @@ export class RoomController {
   private newGameAt: number | null = null
   private fireSentAt: number | null = null
   private lastResendAt = 0
+  /** 抜けたルームに戻ってきて、まだだれとも会えていない間 true */
+  private rejoining: boolean
+  private emptySince: number | null = null
   private timer: ReturnType<typeof setInterval>
 
   constructor(
@@ -79,7 +83,11 @@ export class RoomController {
     asHost: boolean,
     capacity = DEFAULT_CAPACITY,
   ) {
-    const old = saved.session?.roomCode === roomCode ? saved.session : null
+    const session = saved.session?.roomCode === roomCode ? saved.session : null
+    const left = rejoinable(saved)
+    const old = session ?? (left?.roomCode === roomCode ? left : null)
+    this.rejoining = !session && old !== null
+    saved.left = null
     const playerId = saved.playerId
     this.state = createState(
       roomCode,
@@ -89,7 +97,8 @@ export class RoomController {
         // 音を鳴らすには画面のタップが要るので、ロビーでは読み込みのたびに押し直してもらう
         ready: old?.shared.phase === 'playing',
         out: old?.out ?? false,
-        joinedAt: old?.joinedAt ?? Date.now(),
+        // 自分で抜けた人は最後尾に並び直す。空いた席にほかの人が入っていたら、その人を優先する
+        joinedAt: session?.joinedAt ?? Date.now(),
         usedGameNo: old?.usedGameNo ?? 0,
       },
       old
@@ -190,13 +199,17 @@ export class RoomController {
 
   /** 「ルームを出る」。ホストが押したときは、ほかの全員にも出てもらう */
   exit() {
-    if (this.isHost) this.net.send('close', {})
-    void this.leave()
+    const host = this.isHost
+    if (host) this.net.send('close', {})
+    void this.leave('', !host)
   }
 
-  async leave(reason = '') {
+  /** canReturn が true なら、あとで戻れるように記録を残す */
+  async leave(reason = '', canReturn = false) {
     this.closedReason = reason
     clearInterval(this.timer)
+    const { session } = this.saved
+    this.saved.left = canReturn && session ? { ...session, leftAt: Date.now() } : null
     this.saved.session = null
     save(this.saved)
     await this.net.leave()
@@ -257,7 +270,7 @@ export class RoomController {
     if (type === 'close') {
       // ホスト本人が閉じたときだけ従う。接続が切れただけなら引き継ぎ (F-42) になる
       if (senderId !== this.state.shared.hostId) return
-      this.closedByHost = true
+      this.roomGone = true
       void this.leave(rb`ホストがルームを閉《と》じました`)
     } else if (type === 'game') {
       const msg = parseGame(data)
@@ -339,6 +352,19 @@ export class RoomController {
       if (game) this.net.send('game', game)
       const sync = syncMsg(s, t)
       if (sync) this.net.send('sync', sync)
+    }
+
+    // 戻ったのにだれもいなければ、ルームはもう閉じられている。1人で残らずトップへ戻す
+    if (this.rejoining) {
+      if (playerCount(s) > 1) this.rejoining = false
+      else if (this.net.online()) {
+        this.emptySince ??= t
+        if (t - this.emptySince > REJOIN_EMPTY_MS) {
+          this.roomGone = true
+          void this.leave(rb`ルームにだれもいませんでした。もう閉《と》じられたかもしれません`, true)
+          return
+        }
+      }
     }
 
     // ホストが戻らなければ、参加順が最も早い人が引き継ぐ (F-42)

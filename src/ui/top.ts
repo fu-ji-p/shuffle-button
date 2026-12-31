@@ -11,6 +11,9 @@ export interface TopOptions {
   invited: boolean
   /** ふりがな付きの HTML */
   message: string
+  /** さっき抜けたルームのコード。なければ null */
+  rejoinCode: string | null
+  onRejoin(code: string): void
   onCreate(name: string, capacity: number): void
   onJoin(name: string, code: string): void
   /** 招待の画面から、普段のトップ画面へ移る */
@@ -80,6 +83,7 @@ function mountHome(root: HTMLElement, opts: TopOptions): Screen {
         <p class="brand-sub">ババ抜《ぬ》きの「シャッフルタイム」をスマホで</p>
       </div>
       ${opts.message ? `<p class="alert">${opts.message}</p>` : ''}
+      ${opts.rejoinCode ? rb`<button id="rejoin" class="btn go">さっきのルームに戻《もど》る<br /><span class="rejoin-code">${esc(opts.rejoinCode)}</span></button>` : ''}
       ${nameField(opts.name)}
       <div class="field">
         <span>参加人数《さんかにんずう》(ルームを作《つく》る人《ひと》が選《えら》びます)</span>
@@ -119,6 +123,7 @@ function mountHome(root: HTMLElement, opts: TopOptions): Screen {
       syncCapacityButtons(root, capacity)
     })
   }
+  root.querySelector('#rejoin')?.addEventListener('click', () => opts.onRejoin(opts.rejoinCode!))
   $('create').addEventListener('click', () => {
     const n = readName(root)
     if (n) opts.onCreate(n, capacity)

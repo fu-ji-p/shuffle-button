@@ -52,6 +52,10 @@ export const ROULETTE_MS = 3000
 export const RESULT_MS = 10000
 /** 新しいゲームが始まったことを、待機画面に出しておく時間 */
 export const NEW_GAME_NOTICE_MS = 3000
+/** 「ルームを出る」で抜けたあと、戻るボタンを出しておく時間 */
+export const REJOIN_LIMIT_MS = 3 * 60 * 60 * 1000
+/** 戻ったルームにだれもいないと判断するまでの時間 */
+export const REJOIN_EMPTY_MS = 10000
 export const SHOW_TOTAL_MS = WARNING_MS + ROULETTE_MS + RESULT_MS
 
 /** ホストがこの時間戻らなければ引き継ぐ (F-42) */

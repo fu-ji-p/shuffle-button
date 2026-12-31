@@ -1,4 +1,5 @@
 // 端末に保存する値。再接続のとき同じ参加者として戻るために使う (F-06)。
+import { REJOIN_LIMIT_MS } from './config'
 import type { Shared } from './state'
 
 export interface SavedSession {
@@ -10,10 +11,22 @@ export interface SavedSession {
   shared: Shared
 }
 
+/** 自分で抜けたルーム。戻るときに「あがり」や使用済みの記録を引き継ぐ */
+export interface LeftSession extends SavedSession {
+  leftAt: number
+}
+
 export interface Saved {
   playerId: string
   name: string
   session: SavedSession | null
+  left: LeftSession | null
+}
+
+/** 戻れるルーム。抜けてから時間がたちすぎていれば null */
+export function rejoinable(saved: Saved): LeftSession | null {
+  const left = saved.left
+  return left && Date.now() - left.leftAt < REJOIN_LIMIT_MS ? left : null
 }
 
 // 1台のPCでタブを並べて試すときは ?player=2 のように付けると、タブごとに別の参加者になる
@@ -32,13 +45,18 @@ export function load(): Saved {
     if (raw) {
       const v = JSON.parse(raw) as Partial<Saved>
       if (typeof v.playerId === 'string' && v.playerId.length >= 8) {
-        return { playerId: v.playerId, name: typeof v.name === 'string' ? v.name : '', session: v.session ?? null }
+        return {
+          playerId: v.playerId,
+          name: typeof v.name === 'string' ? v.name : '',
+          session: v.session ?? null,
+          left: v.left ?? null,
+        }
       }
     }
   } catch {
     // 壊れていたら作り直す
   }
-  const fresh: Saved = { playerId: newId(), name: '', session: null }
+  const fresh: Saved = { playerId: newId(), name: '', session: null, left: null }
   save(fresh)
   return fresh
 }

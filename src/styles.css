@@ -255,6 +255,12 @@ rt {
   background: var(--line);
 }
 
+/* さっき抜けたルームに戻るボタン */
+.rejoin-code {
+  font-size: 0.8em;
+  letter-spacing: 0.15em;
+}
+
 /* Ko-fi のリンク(トップ画面だけ) */
 .kofi {
   margin-top: 8px;
