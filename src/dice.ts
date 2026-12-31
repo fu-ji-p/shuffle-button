@@ -1,0 +1,101 @@
+// 6面の配分、ハッシュ、出目の計算。すべて純粋関数。
+import { DICE, ROULETTE_MS } from './config'
+
+export type Face = 'R1' | 'L1' | 'R2' | 'L2' | 'OPP' | 'SKULL'
+
+export const FACE_INFO: Record<Face, { label: string; text: string }> = {
+  R1: { label: '右1', text: '全員、手札を右隣の人へ' },
+  L1: { label: '左1', text: '全員、手札を左隣の人へ' },
+  R2: { label: '右2', text: '全員、手札を2つ右の人へ' },
+  L2: { label: '左2', text: '全員、手札を2つ左の人へ' },
+  OPP: { label: '対面', text: '全員、向かいの人と手札を交換' },
+  SKULL: { label: 'ドクロ', text: 'シャッフル失敗 手札はそのまま' },
+}
+
+/** FNV-1a 32bit。UTF-8 のバイト列に対して計算する */
+export function fnv1a32(input: string): number {
+  const bytes = new TextEncoder().encode(input)
+  let h = 0x811c9dc5
+  for (const b of bytes) {
+    h ^= b
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+/** 残り人数に対応する6面 */
+export function facesFor(activeCount: number): readonly Face[] {
+  if (activeCount <= 3) return DICE[3]
+  if (activeCount === 4) return DICE[4]
+  return DICE[5]
+}
+
+export function diceSeed(roomCode: string, gameNo: number, seq: number, nonce: number): number {
+  return fnv1a32(`${roomCode}:${gameNo}:${seq}:${nonce}`)
+}
+
+/** 出目。同じ入力なら全端末で同じ値になる */
+export function rollFace(
+  roomCode: string,
+  gameNo: number,
+  seq: number,
+  nonce: number,
+  activeCount: number,
+): Face {
+  const faces = facesFor(activeCount)
+  return faces[diceSeed(roomCode, gameNo, seq, nonce) % 6]
+}
+
+/** 種から決まる疑似乱数 (mulberry32) */
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export interface RouletteFrame {
+  /** ルーレット開始からのミリ秒 */
+  at: number
+  face: Face
+}
+
+/**
+ * ルーレットの切り替わり順。徐々に減速し、最後のコマが出目になる。
+ * 同じ種なら全端末で同じ並びになる。
+ */
+export function rouletteFrames(seed: number, faces: readonly Face[], result: Face): RouletteFrame[] {
+  const kinds = [...new Set(faces)]
+  // コマの間隔を等比で伸ばし、合計がルーレットの長さの85%になるよう縮尺を合わせる
+  const gaps: number[] = []
+  let gap = 60
+  let sum = 0
+  while (sum + gap < ROULETTE_MS * 0.85) {
+    gaps.push(gap)
+    sum += gap
+    gap *= 1.13
+  }
+  const scale = (ROULETTE_MS * 0.85) / sum
+  const count = gaps.length + 1
+
+  // 後ろから決める。最後が出目で、隣り合うコマは必ず違う面にする
+  const rand = mulberry32(seed ^ 0x9e3779b9)
+  const seqFaces: Face[] = new Array(count)
+  seqFaces[count - 1] = result
+  for (let i = count - 2; i >= 0; i--) {
+    const options = kinds.filter((k) => k !== seqFaces[i + 1])
+    seqFaces[i] = options.length ? options[Math.floor(rand() * options.length)] : result
+  }
+
+  const frames: RouletteFrame[] = []
+  let at = 0
+  for (let i = 0; i < count; i++) {
+    frames.push({ at: Math.round(at), face: seqFaces[i] })
+    if (i < gaps.length) at += gaps[i] * scale
+  }
+  return frames
+}

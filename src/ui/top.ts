@@ -1,0 +1,79 @@
+import { normalizeCode } from '../room'
+import { clipName } from '../state'
+import { esc, WIFI_TIP, type Screen } from './common'
+
+export interface TopOptions {
+  name: string
+  code: string
+  message: string
+  onCreate(name: string): void
+  onJoin(name: string, code: string): void
+}
+
+export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
+  root.innerHTML = `
+    <main class="screen top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <h1>シャッフル<br />ボタン</h1>
+        <p class="brand-sub">ババ抜きの「シャッフルタイム」をスマホで</p>
+      </div>
+      ${opts.message ? `<p class="alert">${esc(opts.message)}</p>` : ''}
+      <label class="field">
+        <span>なまえ(8文字まで)</span>
+        <input id="name" type="text" maxlength="8" autocomplete="off" enterkeyhint="done"
+          placeholder="例: たろう" value="${esc(opts.name)}" />
+      </label>
+      <button id="create" class="btn primary">ルームを作る</button>
+      <div class="divider"><span>または</span></div>
+      <label class="field">
+        <span>ルームコード(6文字)</span>
+        <input id="code" class="code-input" type="text" maxlength="6" autocomplete="off"
+          autocapitalize="characters" spellcheck="false" enterkeyhint="go"
+          placeholder="ABC234" value="${esc(opts.code)}" />
+      </label>
+      <button id="join" class="btn">参加する</button>
+      <p id="error" class="error" role="alert"></p>
+      <p class="tip">${WIFI_TIP}</p>
+    </main>`
+
+  const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!
+  const name = $<HTMLInputElement>('name')
+  const code = $<HTMLInputElement>('code')
+  const error = $('error')
+
+  const readName = (): string | null => {
+    const v = clipName(name.value)
+    if (!v) {
+      error.textContent = 'なまえを入れてください'
+      name.focus()
+      return null
+    }
+    return v
+  }
+
+  code.addEventListener('input', () => {
+    code.value = normalizeCode(code.value)
+  })
+  $('create').addEventListener('click', () => {
+    const n = readName()
+    if (n) opts.onCreate(n)
+  })
+  const join = () => {
+    const n = readName()
+    if (!n) return
+    const c = normalizeCode(code.value)
+    if (c.length !== 6) {
+      error.textContent = 'ルームコードは6文字です'
+      code.focus()
+      return
+    }
+    opts.onJoin(n, c)
+  }
+  $('join').addEventListener('click', join)
+  code.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') join()
+  })
+
+  return { update() {}, destroy() {} }
+}
