@@ -8,6 +8,7 @@ import {
   RESEND_INTERVAL_MS,
 } from './config'
 import { connect, type MsgType, type Net } from './net'
+import { people, rb } from './ruby'
 import { applySync, canFire, confirmUsed, makeFire, receiveFire, syncMsg } from './shuffle'
 import {
   applyGame,
@@ -55,7 +56,7 @@ export class RoomController {
   state: State
   /** 直近の通信エラーの種類(ロビーに小さく出す) */
   netError: string | null = null
-  /** ルームから外れた理由。入っている間は null */
+  /** ルームから外れた理由(ふりがな付きの HTML)。入っている間は null */
   closedReason: string | null = null
 
   private net: Net
@@ -258,7 +259,7 @@ export class RoomController {
   /** 選ばれた人数を超えて参加していたら、自分から抜ける */
   private leaveIfFull(next: State): boolean {
     if (!isOverCapacity(next)) return false
-    void this.leave(`このルームは満員です(${next.shared.capacity}人まで)`)
+    void this.leave(rb`このルームは満員《まんいん》です(${people(next.shared.capacity)}まで)`)
     return true
   }
 

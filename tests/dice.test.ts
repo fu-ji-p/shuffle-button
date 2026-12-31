@@ -61,9 +61,9 @@ describe('出目', () => {
 
 describe('指示文に添える一言', () => {
   it('残り人数が偶数のときの最も遠い出目にだけ「向かいの人と交換」と添える', () => {
-    expect(faceExtra('R2', 4)).toBe('向かいの人と交換')
-    expect(faceExtra('R3', 6)).toBe('向かいの人と交換')
-    expect(faceExtra('R4', 8)).toBe('向かいの人と交換')
+    expect(faceExtra('R2', 4)).toBe('向《む》かいの人《ひと》と交換《こうかん》')
+    expect(faceExtra('R3', 6)).toBe('向《む》かいの人《ひと》と交換《こうかん》')
+    expect(faceExtra('R4', 8)).toBe('向《む》かいの人《ひと》と交換《こうかん》')
     expect(faceExtra('R1', 4)).toBe('')
     expect(faceExtra('R2', 5)).toBe('')
     expect(faceExtra('R2', 6)).toBe('')

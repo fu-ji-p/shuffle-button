@@ -88,6 +88,7 @@ src/
   room.ts       作成・参加・あがり・次のゲーム・ホスト引き継ぎ
   shuffle.ts    発動条件の判定、fire の検証、同時押しの解決
   dice.ts       ハッシュと出目の計算
+  ruby.ts       ふりがな(文言は「漢字《かんじ》」の形で書く)
   storage.ts    端末に保存する値(再接続用)
   longpress.ts  長押しとキー入力の検出
   audio.ts      合成音

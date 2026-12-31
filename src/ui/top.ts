@@ -1,47 +1,49 @@
 import { DEFAULT_CAPACITY } from '../config'
 import { normalizeCode } from '../room'
+import { rb, setHtml } from '../ruby'
 import { clipName } from '../state'
 import { capacityButtons, esc, syncCapacityButtons, WIFI_TIP, type Screen } from './common'
 
 export interface TopOptions {
   name: string
   code: string
+  /** ふりがな付きの HTML */
   message: string
   onCreate(name: string, capacity: number): void
   onJoin(name: string, code: string): void
 }
 
 export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
-  root.innerHTML = `
+  root.innerHTML = rb`
     <main class="screen top">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true"></div>
         <h1>シャッフル<br />ボタン</h1>
-        <p class="brand-sub">ババ抜きの「シャッフルタイム」をスマホで</p>
+        <p class="brand-sub">ババ抜《ぬ》きの「シャッフルタイム」をスマホで</p>
       </div>
-      ${opts.message ? `<p class="alert">${esc(opts.message)}</p>` : ''}
+      ${opts.message ? `<p class="alert">${opts.message}</p>` : ''}
       <label class="field">
-        <span>なまえ(8文字まで)</span>
+        <span>なまえ(8文字《もじ》まで)</span>
         <input id="name" type="text" maxlength="8" autocomplete="off" enterkeyhint="done"
-          placeholder="例: たろう" value="${esc(opts.name)}" />
+          placeholder="れい: たろう" value="${esc(opts.name)}" />
       </label>
       <div class="field">
-        <span>参加人数(ルームを作る人が選びます)</span>
+        <span>参加人数《さんかにんずう》(ルームを作《つく》る人《ひと》が選《えら》びます)</span>
         ${capacityButtons()}
       </div>
-      <button id="create" class="btn primary">ルームを作る</button>
+      <button id="create" class="btn primary">ルームを作《つく》る</button>
       <div class="divider"><span>または</span></div>
       <label class="field">
-        <span>ルームコード(6文字)</span>
+        <span>ルームコード(6文字《もじ》)</span>
         <input id="code" class="code-input" type="text" maxlength="6" autocomplete="off"
           autocapitalize="characters" spellcheck="false" enterkeyhint="go"
           placeholder="ABC234" value="${esc(opts.code)}" />
       </label>
-      <button id="join" class="btn">参加する</button>
+      <button id="join" class="btn">参加《さんか》する</button>
       <p id="error" class="error" role="alert"></p>
       <p class="tip">${WIFI_TIP}</p>
       <div class="kofi">
-        <p>☕ このアプリが役に立ったら、コーヒー1杯分の支援をいただけると嬉しいです</p>
+        <p>☕ このアプリが役《やく》に立《た》ったら、コーヒー｜1杯分《いっぱいぶん》の支援《しえん》をいただけると嬉《うれ》しいです</p>
         <a href="https://ko-fi.com/fu_ji_p" target="_blank" rel="noopener noreferrer" aria-label="Ko-fiでサポートする">
           <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Ko-fi でサポートする" height="36" />
         </a>
@@ -56,7 +58,7 @@ export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
   const readName = (): string | null => {
     const v = clipName(name.value)
     if (!v) {
-      error.textContent = 'なまえを入れてください'
+      setHtml(error, rb`なまえを入《い》れてください`)
       name.focus()
       return null
     }
@@ -83,7 +85,7 @@ export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
     if (!n) return
     const c = normalizeCode(code.value)
     if (c.length !== 6) {
-      error.textContent = 'ルームコードは6文字です'
+      setHtml(error, rb`ルームコードは6文字《もじ》です`)
       code.focus()
       return
     }

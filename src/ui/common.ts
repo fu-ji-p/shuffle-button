@@ -1,4 +1,5 @@
 import { MAX_PLAYERS, MIN_PLAYERS } from '../config'
+import { rb } from '../ruby'
 
 export interface Screen {
   /** 状態が変わったとき、および一定間隔で呼ばれる */
@@ -10,9 +11,9 @@ export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 }
 
-export const WIFI_TIP = 'インターネットにつながっていれば、Wi-Fiでもモバイル回線でも遊べます'
+export const WIFI_TIP = rb`インターネットにつながっていれば、Wi-Fiでもモバイル回線《かいせん》でも遊《あそ》べます`
 export const WIFI_HELP =
-  'つながらない人がいます。全員がこのページを読み込み直してください。それでもだめなら、Wi-Fiを切ってモバイル回線で試してください'
+  rb`つながらない人《ひと》がいます。全員《ぜんいん》がこのページを読《よ》み込《こ》み直《なお》してください。それでもだめなら、Wi-Fiを切《き》ってモバイル回線《かいせん》で試《ため》してください`
 
 /** 参加人数(2〜8人)を選ぶボタンの並び */
 export function capacityButtons(): string {

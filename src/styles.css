@@ -60,6 +60,20 @@ p {
   margin: 0;
 }
 
+/* ふりがな */
+rt {
+  font-size: max(8px, 0.5em);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.face-label rt {
+  font-size: 0.24em;
+  font-weight: 800;
+}
+
 /* ---- 共通の部品 ---- */
 
 .btn {
@@ -144,7 +158,7 @@ p {
 .tip,
 .note {
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.95;
   color: var(--muted);
   text-align: center;
 }
@@ -161,7 +175,7 @@ p {
   background: #2a1f00;
   color: #ffd98a;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.95;
 }
 
 /* 参加人数のボタン */
@@ -251,7 +265,7 @@ p {
 .kofi p {
   margin-bottom: 10px;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.95;
   color: var(--muted);
 }
 .kofi a {
@@ -302,7 +316,7 @@ p {
   align-items: baseline;
   font-size: 15px;
 }
-.list-head span {
+.list-head span:not(.list-title) {
   font-size: 13px;
   font-weight: 500;
   color: var(--muted);
@@ -383,7 +397,7 @@ p {
   border: 1px solid var(--line);
   border-radius: 14px;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 2.1;
   color: #c9c9d6;
 }
 .howto h2 {

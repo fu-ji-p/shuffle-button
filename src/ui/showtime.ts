@@ -11,6 +11,7 @@ import {
   type RouletteFrame,
 } from '../dice'
 import type { RoomController } from '../room'
+import { rb, setHtml } from '../ruby'
 import { showElapsed } from '../shuffle'
 import type { Screen } from './common'
 
@@ -41,7 +42,7 @@ const crossed = (prev: number, cur: number, at: number) => prev < at && cur >= a
 
 /** シャッフルタイムの演出。表示は開始からの経過時間だけで決まり、全端末で同じになる (F-22) */
 export function mountShowtime(root: HTMLElement, room: RoomController): Screen {
-  root.innerHTML = `
+  root.innerHTML = rb`
     <main class="screen showtime" id="show" data-stage="">
       <div class="warn">
         <div class="stripes"></div>
@@ -53,7 +54,7 @@ export function mountShowtime(root: HTMLElement, room: RoomController): Screen {
         <div id="icon" class="face-icon"></div>
         <p id="text" class="face-text"></p>
         <p id="extra" class="face-extra"></p>
-        <p class="face-note">「隣」は、まだ手札を持っている人だけで数えます</p>
+        <p class="face-note">「隣《となり》」は、まだ手札《てふだ》を持《も》っている人《ひと》だけで数《かぞ》えます</p>
         <div class="bar"><div id="bar"></div></div>
       </div>
     </main>`
@@ -76,7 +77,7 @@ export function mountShowtime(root: HTMLElement, room: RoomController): Screen {
   function setFace(face: Face) {
     if (face === shownFace) return
     shownFace = face
-    label.textContent = FACE_INFO[face].label
+    setHtml(label, rb(FACE_INFO[face].label))
     icon.innerHTML = ICON[face]
     show.dataset.face = face
   }
@@ -118,8 +119,8 @@ export function mountShowtime(root: HTMLElement, room: RoomController): Screen {
       if (before !== shownFace && crossed(prev, elapsed, WARNING_MS + frames[i].at)) audio.tick()
     } else if (stage === 'result') {
       setFace(result)
-      text.textContent = FACE_INFO[result].text
-      extra.textContent = faceExtra(result, last.activeCount)
+      setHtml(text, rb(FACE_INFO[result].text))
+      setHtml(extra, rb(faceExtra(result, last.activeCount)))
       const left = 1 - (elapsed - WARNING_MS - ROULETTE_MS) / RESULT_MS
       bar.style.transform = `scaleX(${Math.max(0, left).toFixed(3)})`
       if (crossed(prev, elapsed, WARNING_MS + ROULETTE_MS)) {

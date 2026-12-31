@@ -1,6 +1,7 @@
 import { LONG_PRESS_MS } from '../config'
 import { attachLongPress } from '../longpress'
 import type { RoomController } from '../room'
+import { people, rb, setHtml } from '../ruby'
 import { activeCount, allConnected } from '../state'
 import type { Screen } from './common'
 
@@ -12,15 +13,15 @@ const ARM_MS = 3000
 
 /** 待機画面。黒一色で、全面がシャッフルボタン (F-10) */
 export function mountStandby(root: HTMLElement, room: RoomController, opts: StandbyOptions): Screen {
-  root.innerHTML = `
+  root.innerHTML = rb`
     <main class="screen standby" id="pad">
       <button id="menuBtn" class="corner tl" data-no-press aria-label="メニュー">≡</button>
       <button id="outBtn" class="corner tr" data-no-press></button>
       <div id="menu" class="menu" data-no-press hidden>
-        <button id="next" class="menu-item host-only">次のゲーム</button>
-        <button id="lobby" class="menu-item host-only">ロビーに戻る</button>
-        <button id="leave" class="menu-item">ルームを出る</button>
-        <button id="close" class="menu-item">閉じる</button>
+        <button id="next" class="menu-item host-only">次《つぎ》のゲーム</button>
+        <button id="lobby" class="menu-item host-only">ロビーに戻《もど》る</button>
+        <button id="leave" class="menu-item">ルームを出《で》る</button>
+        <button id="close" class="menu-item">閉《と》じる</button>
       </div>
       <div class="foot">
         <span id="remain"></span><span id="dot" class="reddot" hidden></span>
@@ -73,14 +74,15 @@ export function mountStandby(root: HTMLElement, room: RoomController, opts: Stan
   function update() {
     const s = room.state
     const armed = Date.now() - armedAt < ARM_MS
-    outBtn.textContent = armed
+    const outLabel = armed
       ? s.self.out
-        ? 'もう一度で取り消し'
-        : 'もう一度タップ'
+        ? rb`もう一度《いちど》で取《と》り消《け》し`
+        : rb`もう一度《いちど》タップ`
       : s.self.out
-        ? 'あがり済み'
+        ? rb`あがり済《ず》み`
         : 'あがり'
-    remain.textContent = `のこり${activeCount(s)}人`
+    setHtml(outBtn, outLabel)
+    setHtml(remain, `のこり${people(activeCount(s))}`)
     // 接続が切れている間だけ赤い点を出す。自分が使用済みかどうかは出さない
     dot.hidden = allConnected(s)
     for (const el of root.querySelectorAll<HTMLElement>('.host-only')) el.hidden = !room.isHost

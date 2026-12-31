@@ -3,16 +3,17 @@ import { DICE, MAX_PLAYERS, MIN_PLAYERS, ROULETTE_MS } from './config'
 
 export type Face = 'R1' | 'L1' | 'R2' | 'L2' | 'R3' | 'L3' | 'R4' | 'SWAP' | 'SKULL'
 
+/** 文言は「漢字《かんじ》」の形。表示するときに rb() でふりがなに変える */
 export const FACE_INFO: Record<Face, { label: string; text: string }> = {
-  R1: { label: '右1', text: '全員、手札を右隣の人へ' },
-  L1: { label: '左1', text: '全員、手札を左隣の人へ' },
-  R2: { label: '右2', text: '全員、手札を2つ右の人へ' },
-  L2: { label: '左2', text: '全員、手札を2つ左の人へ' },
-  R3: { label: '右3', text: '全員、手札を3つ右の人へ' },
-  L3: { label: '左3', text: '全員、手札を3つ左の人へ' },
-  R4: { label: '右4', text: '全員、手札を4つ右の人へ' },
-  SWAP: { label: '交換', text: '2人の手札をまるごと交換' },
-  SKULL: { label: 'ドクロ', text: 'シャッフル失敗 手札はそのまま' },
+  R1: { label: '右《みぎ》1', text: '全員《ぜんいん》、手札《てふだ》を右隣《みぎどなり》の人《ひと》へ' },
+  L1: { label: '左《ひだり》1', text: '全員《ぜんいん》、手札《てふだ》を左隣《ひだりどなり》の人《ひと》へ' },
+  R2: { label: '右《みぎ》2', text: '全員《ぜんいん》、手札《てふだ》を｜2《ふた》つ右《みぎ》の人《ひと》へ' },
+  L2: { label: '左《ひだり》2', text: '全員《ぜんいん》、手札《てふだ》を｜2《ふた》つ左《ひだり》の人《ひと》へ' },
+  R3: { label: '右《みぎ》3', text: '全員《ぜんいん》、手札《てふだ》を｜3《みっ》つ右《みぎ》の人《ひと》へ' },
+  L3: { label: '左《ひだり》3', text: '全員《ぜんいん》、手札《てふだ》を｜3《みっ》つ左《ひだり》の人《ひと》へ' },
+  R4: { label: '右《みぎ》4', text: '全員《ぜんいん》、手札《てふだ》を｜4《よっ》つ右《みぎ》の人《ひと》へ' },
+  SWAP: { label: '交換《こうかん》', text: '｜2人《ふたり》の手札《てふだ》をまるごと交換《こうかん》' },
+  SKULL: { label: 'ドクロ', text: 'シャッフル失敗《しっぱい》 手札《てふだ》はそのまま' },
 }
 
 /** FNV-1a 32bit。UTF-8 のバイト列に対して計算する */
@@ -38,7 +39,7 @@ export function facesFor(activeCount: number): readonly Face[] {
  */
 export function faceExtra(face: Face, activeCount: number): string {
   const far = activeCount >= 4 && activeCount % 2 === 0 && face === `R${activeCount / 2}`
-  return far ? '向かいの人と交換' : ''
+  return far ? '向《む》かいの人《ひと》と交換《こうかん》' : ''
 }
 
 export function diceSeed(roomCode: string, gameNo: number, seq: number, nonce: number): number {

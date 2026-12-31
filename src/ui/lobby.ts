@@ -1,5 +1,6 @@
 import QRCode from 'qrcode'
 import type { RoomController } from '../room'
+import { people, rb, setHtml } from '../ruby'
 import { meshComplete, minCapacity, playerCount, startBlock, type StartBlock } from '../state'
 import { wakeLockSupported } from '../wakelock'
 import { capacityButtons, esc, syncCapacityButtons, WIFI_HELP, WIFI_TIP, type Screen } from './common'
@@ -10,15 +11,15 @@ export interface LobbyOptions {
 }
 
 const BLOCK_TEXT: Record<Exclude<StartBlock, null>, string> = {
-  'need-players': '人数がそろうと開始できます',
-  'too-many': '選んだ人数より多く参加しています',
-  disconnected: '接続が切れている人がいます',
-  'not-ready': '全員の「準備OK」を待っています',
-  mesh: '全員がつながるのを待っています',
+  'need-players': rb`人数《にんずう》がそろうと開始《かいし》できます`,
+  'too-many': rb`選《えら》んだ人数《にんずう》より多《おお》く参加《さんか》しています`,
+  disconnected: rb`接続《せつぞく》が切《き》れている人《ひと》がいます`,
+  'not-ready': rb`全員《ぜんいん》の「準備《じゅんび》OK」を待《ま》っています`,
+  mesh: rb`全員《ぜんいん》がつながるのを待《ま》っています`,
 }
 
 const NET_ERROR_TEXT: Record<string, string> = {
-  'relay-failed': '中継サーバーにつながりません。通信環境を確認して、時間をおいて試してください',
+  'relay-failed': rb`中継《ちゅうけい》サーバーにつながりません。通信環境《つうしんかんきょう》を確認《かくにん》して、時間《じかん》をおいて試《ため》してください`,
 }
 
 export function joinUrl(roomCode: string): string {
@@ -31,33 +32,33 @@ export function joinUrl(roomCode: string): string {
 
 export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyOptions): Screen {
   const code = room.state.roomCode
-  root.innerHTML = `
+  root.innerHTML = rb`
     <main class="screen lobby">
       <header class="room-head">
         <div class="room-label">ルームコード</div>
         <div class="room-code">${esc(code)}</div>
       </header>
       <div class="qr-wrap"><img id="qr" class="qr" alt="参加用のQRコード" /></div>
-      <p class="tip">QRコードを読み取るか、コードを入力して参加します。<br />${WIFI_TIP}</p>
+      <p class="tip">QRコードを読《よ》み取《と》るか、コードを入力《にゅうりょく》して参加《さんか》します。<br />${WIFI_TIP}</p>
       <div id="dyn"></div>
       <div id="capBox" class="field" hidden>
-        <span>参加人数を選び直す(参加済みの人数より少なくはできません)</span>
+        <span>参加人数《さんかにんずう》を選《えら》び直《なお》す(参加済《さんかず》みの人数《にんずう》より少《すく》なくはできません)</span>
         ${capacityButtons()}
       </div>
       <button id="ready" class="btn primary"></button>
-      <button id="start" class="btn go" hidden>ゲーム開始</button>
+      <button id="start" class="btn go" hidden>ゲーム開始《かいし》</button>
       <p id="startNote" class="note"></p>
       <section class="howto">
-        <h2>遊び方</h2>
+        <h2>遊《あそ》び方《かた》</h2>
         <ol>
-          <li>ゲームが始まると画面が真っ黒になります。スマホを膝の上などに置きます。</li>
-          <li>ジョーカーを持っている人は、画面のどこかを約1秒長押しします。押した端末には何も出ません。</li>
-          <li>3秒後、全員の画面で同時に「SHUFFLE TIME」が始まります。出目の指示どおりに手札を渡します。</li>
-          <li>押せるのは1ゲームに1人1回まで。残り2人になると押せません(2人で始めたゲームでは押せます)。</li>
-          <li>あがったら、画面の右上の「あがり」を2回タップします。</li>
+          <li>ゲームが始《はじ》まると画面《がめん》が真《ま》っ黒《くろ》になります。スマホを膝《ひざ》の上《うえ》などに置《お》きます。</li>
+          <li>ジョーカーを持《も》っている人《ひと》は、画面《がめん》のどこかを約《やく》1秒《びょう》、長押《ながお》しします。押《お》した端末《たんまつ》には何《なに》も出《で》ません。</li>
+          <li>3秒後《びょうご》、全員《ぜんいん》の画面《がめん》で同時《どうじ》に「SHUFFLE TIME」が始《はじ》まります。出目《でめ》の指示《しじ》どおりに手札《てふだ》を渡《わた》します。</li>
+          <li>押《お》せるのは1ゲームに｜1人《ひとり》1回《かい》まで。残《のこ》り｜2人《ふたり》になると押《お》せません(｜2人《ふたり》で始《はじ》めたゲームでは押《お》せます)。</li>
+          <li>あがったら、画面《がめん》の右上《みぎうえ》の「あがり」を2回《かい》タップします。</li>
         </ol>
       </section>
-      <button id="leave" class="btn ghost">ルームを出る</button>
+      <button id="leave" class="btn ghost">ルームを出《で》る</button>
     </main>`
 
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!
@@ -102,7 +103,7 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
           <span class="pname">${esc(r.name)}</span>
           ${r.id === hostId ? '<span class="tag">ホスト</span>' : ''}
           ${r.me ? '<span class="tag me">あなた</span>' : ''}
-          <span class="pstate ${r.ready ? 'ok' : ''}">${!r.connected ? '切断中' : r.ready ? '準備OK' : '準備中'}</span>
+          <span class="pstate ${r.ready ? 'ok' : ''}">${!r.connected ? rb`切断中《せつだんちゅう》` : r.ready ? rb`準備《じゅんび》OK` : rb`準備中《じゅんびちゅう》`}</span>
         </li>`,
       )
       .join('')
@@ -110,27 +111,27 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
     const n = playerCount(s)
     const cap = s.shared.capacity
     let mesh = ''
-    if (n === 1) mesh = '<p class="mesh">ほかの参加者を待っています…</p>'
-    else if (meshComplete(s)) mesh = '<p class="mesh ok">全員がつながっています</p>'
-    else mesh = '<p class="mesh">接続を確認しています…</p>'
+    if (n === 1) mesh = rb`<p class="mesh">ほかの参加者《さんかしゃ》を待《ま》っています…</p>`
+    else if (meshComplete(s)) mesh = rb`<p class="mesh ok">全員《ぜんいん》がつながっています</p>`
+    else mesh = rb`<p class="mesh">接続《せつぞく》を確認《かくにん》しています…</p>`
 
     const alerts: string[] = []
-    if (hostId === null) alerts.push('ホストを探しています。ルームコードが正しいか確認してください')
+    if (hostId === null) alerts.push(rb`ホストを探《さが》しています。ルームコードが正《ただ》しいか確認《かくにん》してください`)
     if (room.showWifiHelp) alerts.push(WIFI_HELP)
     if (room.netError && NET_ERROR_TEXT[room.netError]) alerts.push(NET_ERROR_TEXT[room.netError])
-    if (!wakeLockSupported) alerts.push('この端末は画面の点灯を保てません。自動ロックをオフにしてください')
+    if (!wakeLockSupported) alerts.push(rb`この端末《たんまつ》は画面《がめん》の点灯《てんとう》を保《たも》てません。自動《じどう》ロックをオフにしてください`)
 
-    const html = `
-      <h2 class="list-head">参加者 <span>${hostId === null ? `${n}人` : `${cap}人中${n}人`}</span></h2>
+    const html = rb`
+      <h2 class="list-head"><span class="list-title">参加者《さんかしゃ》</span> <span>${hostId === null ? people(n) : rb`${people(cap)}中《ちゅう》 ${people(n)}`}</span></h2>
       <ul class="players">${list}</ul>
       ${mesh}
-      ${alerts.map((a) => `<p class="alert">${esc(a)}</p>`).join('')}`
+      ${alerts.map((a) => `<p class="alert">${a}</p>`).join('')}`
     if (html !== lastHtml) {
       dyn.innerHTML = html
       lastHtml = html
     }
 
-    ready.textContent = s.self.ready ? '準備OK ✓(タップで取り消し)' : '準備OK'
+    setHtml(ready, s.self.ready ? rb`準備《じゅんび》OK ✓(タップで取《と》り消《け》し)` : rb`準備《じゅんび》OK`)
     ready.classList.toggle('done', s.self.ready)
 
     capBox.hidden = !room.isHost
@@ -139,15 +140,16 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
     const block = startBlock(s)
     start.hidden = !room.isHost
     start.disabled = block !== null
-    startNote.textContent = room.isHost
+    const note = room.isHost
       ? block
         ? block === 'need-players'
-          ? `あと${cap - n}人そろうと開始できます`
+          ? rb`あと${people(cap - n)}そろうと開始《かいし》できます`
           : BLOCK_TEXT[block]
-        : '全員そろいました。開始できます'
+        : rb`全員《ぜんいん》そろいました。開始《かいし》できます`
       : hostId === null
         ? ''
-        : 'ホストがゲームを開始するのを待っています'
+        : rb`ホストがゲームを開始《かいし》するのを待《ま》っています`
+    setHtml(startNote, note)
   }
 
   update()
