@@ -5,6 +5,7 @@ import {
   HOST_TIMEOUT_MS,
   MAX_PLAYERS,
   MESH_WARNING_MS,
+  NEW_GAME_NOTICE_MS,
   RESEND_INTERVAL_MS,
 } from './config'
 import { connect, type MsgType, type Net } from './net'
@@ -67,6 +68,7 @@ export class RoomController {
   private lastHello = ''
   private hostAbsentSince: number | null = null
   private troubleSince: number | null = null
+  private newGameAt: number | null = null
   private fireSentAt: number | null = null
   private lastResendAt = 0
   private timer: ReturnType<typeof setInterval>
@@ -119,6 +121,11 @@ export class RoomController {
 
   get isHost(): boolean {
     return isHost(this.state)
+  }
+
+  /** 新しいゲームが始まった直後か(全員の画面に同じお知らせを出す) */
+  get showNewGame(): boolean {
+    return this.newGameAt !== null && now() - this.newGameAt < NEW_GAME_NOTICE_MS
   }
 
   /** つながらない状態が30秒続いているか (F-05) */
@@ -284,6 +291,8 @@ export class RoomController {
 
   private update(next: State) {
     if (next === this.state) return
+    const { phase, gameNo } = next.shared
+    if (phase === 'playing' && gameNo !== this.state.shared.gameNo) this.newGameAt = now()
     this.state = next
     this.persist()
     this.broadcastHelloIfChanged()

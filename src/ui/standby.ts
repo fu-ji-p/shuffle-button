@@ -23,6 +23,7 @@ export function mountStandby(root: HTMLElement, room: RoomController, opts: Stan
         <button id="leave" class="menu-item"></button>
         <button id="close" class="menu-item">メニューをしまう</button>
       </div>
+      <p id="notice" class="notice" role="status" hidden><span>新《あたら》しいゲームが<br />始《はじ》まりました</span></p>
       <div class="foot">
         <span id="remain"></span><span id="dot" class="reddot" hidden></span>
       </div>
@@ -83,6 +84,7 @@ export function mountStandby(root: HTMLElement, room: RoomController, opts: Stan
         : 'あがり'
     setHtml(outBtn, outLabel)
     setHtml(remain, `のこり${people(activeCount(s))}`)
+    $('notice').hidden = !room.showNewGame
     // 接続が切れている間だけ赤い点を出す。自分が使用済みかどうかは出さない
     dot.hidden = allConnected(s)
     setHtml($('leave'), room.isHost ? rb`ルームを閉《と》じる(全員《ぜんいん》が出《で》ます)` : rb`ルームを出《で》る`)

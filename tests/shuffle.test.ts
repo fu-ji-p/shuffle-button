@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SHOW_TOTAL_MS } from '../src/config'
 import { applySync, canFire, confirmUsed, makeFire, receiveFire, showElapsed, syncMsg } from '../src/shuffle'
-import { setDisconnected, type FireMsg, type State } from '../src/state'
+import { hostUpdate, setDisconnected, type FireMsg, type State } from '../src/state'
 import { ids, playing, setOut } from './helpers'
 
 const fire = (nonce: number, over: Partial<FireMsg> = {}): FireMsg => ({
@@ -123,6 +123,16 @@ describe('同時押し (F-14)', () => {
     const lost = receiveFire(won, fire(42), ids[2], 200)
     expect(confirmUsed(lost, mine).self.usedGameNo).toBe(0)
     expect(canFire(lost, 30000)).toBe(true)
+  })
+})
+
+describe('次のゲーム', () => {
+  it('前のゲームの演出は打ち切り、途中から来た端末にも送らない', () => {
+    const s = receiveFire(playing(4), fire(5), ids[1], 0)
+    expect(showElapsed(s, 4000)).toBe(1000)
+    const next = hostUpdate(s, { gameNo: 2 })
+    expect(showElapsed(next, 4000)).toBeNull()
+    expect(syncMsg(next, 4000)).toBeNull()
   })
 })
 

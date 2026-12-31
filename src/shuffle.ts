@@ -123,7 +123,7 @@ export function applySync(state: State, sync: SyncMsg, now: number): State {
 
 export function syncMsg(state: State, now: number): SyncMsg | null {
   const last = state.lastShuffle
-  if (!last || now >= last.startAt + SHOW_TOTAL_MS) return null
+  if (!last || last.gameNo !== state.shared.gameNo || now >= last.startAt + SHOW_TOTAL_MS) return null
   const { gameNo, seq, nonce, activeCount: count } = last
   return { gameNo, seq, nonce, activeCount: count, elapsed: Math.round(now - last.startAt) }
 }
@@ -131,7 +131,8 @@ export function syncMsg(state: State, now: number): SyncMsg | null {
 /** 演出開始からの経過ミリ秒。演出中でなければ null */
 export function showElapsed(state: State, now: number): number | null {
   const last = state.lastShuffle
-  if (!last) return null
+  // 次のゲームに移ったら、前のゲームの演出は打ち切る
+  if (!last || last.gameNo !== state.shared.gameNo) return null
   const elapsed = now - last.startAt
   return elapsed >= 0 && elapsed < SHOW_TOTAL_MS ? elapsed : null
 }

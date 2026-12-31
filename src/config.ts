@@ -50,6 +50,8 @@ export const COOLDOWN_VERIFY_MS = 19000
 export const WARNING_MS = 2000
 export const ROULETTE_MS = 3000
 export const RESULT_MS = 10000
+/** 新しいゲームが始まったことを、待機画面に出しておく時間 */
+export const NEW_GAME_NOTICE_MS = 3000
 export const SHOW_TOTAL_MS = WARNING_MS + ROULETTE_MS + RESULT_MS
 
 /** ホストがこの時間戻らなければ引き継ぐ (F-42) */
