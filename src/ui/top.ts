@@ -7,13 +7,71 @@ import { capacityButtons, esc, syncCapacityButtons, WIFI_TIP, type Screen } from
 export interface TopOptions {
   name: string
   code: string
+  /** QRコードや参加用URLから開いたとき true。名前の欄と「参加する」だけを出す */
+  invited: boolean
   /** ふりがな付きの HTML */
   message: string
   onCreate(name: string, capacity: number): void
   onJoin(name: string, code: string): void
+  /** 招待の画面から、普段のトップ画面へ移る */
+  onHome(): void
 }
 
 export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
+  return opts.invited ? mountInvited(root, opts) : mountHome(root, opts)
+}
+
+const nameField = (name: string) => rb`
+      <label class="field">
+        <span>なまえ(8文字《もじ》まで)</span>
+        <input id="name" type="text" maxlength="8" autocomplete="off" enterkeyhint="done"
+          placeholder="れい: たろう" value="${esc(name)}" />
+      </label>`
+
+/** 名前の欄を読む。空なら案内を出して null を返す */
+function readName(root: HTMLElement): string | null {
+  const input = root.querySelector<HTMLInputElement>('#name')!
+  const v = clipName(input.value)
+  if (v) return v
+  setHtml(root.querySelector('#error')!, rb`なまえを入《い》れてください`)
+  input.focus()
+  return null
+}
+
+/** QRコードから開いたときの画面 */
+function mountInvited(root: HTMLElement, opts: TopOptions): Screen {
+  root.innerHTML = rb`
+    <main class="screen top">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <h1>シャッフル<br />ボタン</h1>
+      </div>
+      ${opts.message ? `<p class="alert">${opts.message}</p>` : ''}
+      <div class="room-head">
+        <div class="room-label">参加《さんか》するルーム</div>
+        <div class="room-code">${esc(opts.code)}</div>
+      </div>
+      ${nameField(opts.name)}
+      <button id="join" class="btn primary">参加《さんか》する</button>
+      <p id="error" class="error" role="alert"></p>
+      <button id="home" class="btn ghost">ほかのルームに入《はい》る・ルームを作《つく》る</button>
+    </main>`
+
+  const join = () => {
+    const n = readName(root)
+    if (n) opts.onJoin(n, opts.code)
+  }
+  root.querySelector('#join')!.addEventListener('click', join)
+  root.querySelector<HTMLInputElement>('#name')!.addEventListener('keydown', (e) => {
+    // 日本語の変換を確定する Enter では参加しない
+    if (e.key === 'Enter' && !e.isComposing) join()
+  })
+  root.querySelector('#home')!.addEventListener('click', () => opts.onHome())
+
+  return { update() {}, destroy() {} }
+}
+
+function mountHome(root: HTMLElement, opts: TopOptions): Screen {
   root.innerHTML = rb`
     <main class="screen top">
       <div class="brand">
@@ -22,11 +80,7 @@ export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
         <p class="brand-sub">ババ抜《ぬ》きの「シャッフルタイム」をスマホで</p>
       </div>
       ${opts.message ? `<p class="alert">${opts.message}</p>` : ''}
-      <label class="field">
-        <span>なまえ(8文字《もじ》まで)</span>
-        <input id="name" type="text" maxlength="8" autocomplete="off" enterkeyhint="done"
-          placeholder="れい: たろう" value="${esc(opts.name)}" />
-      </label>
+      ${nameField(opts.name)}
       <div class="field">
         <span>参加人数《さんかにんずう》(ルームを作《つく》る人《ひと》が選《えら》びます)</span>
         ${capacityButtons()}
@@ -51,19 +105,8 @@ export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
     </main>`
 
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!
-  const name = $<HTMLInputElement>('name')
   const code = $<HTMLInputElement>('code')
   const error = $('error')
-
-  const readName = (): string | null => {
-    const v = clipName(name.value)
-    if (!v) {
-      setHtml(error, rb`なまえを入《い》れてください`)
-      name.focus()
-      return null
-    }
-    return v
-  }
 
   code.addEventListener('input', () => {
     code.value = normalizeCode(code.value)
@@ -77,11 +120,11 @@ export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
     })
   }
   $('create').addEventListener('click', () => {
-    const n = readName()
+    const n = readName(root)
     if (n) opts.onCreate(n, capacity)
   })
   const join = () => {
-    const n = readName()
+    const n = readName(root)
     if (!n) return
     const c = normalizeCode(code.value)
     if (c.length !== 6) {

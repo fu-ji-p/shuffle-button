@@ -15,11 +15,19 @@ type ScreenName = 'top' | 'lobby' | 'standby' | 'showtime'
 
 const root = document.querySelector<HTMLElement>('#app')!
 const saved = load()
-const urlRoom = normalizeCode(new URLSearchParams(location.search).get('room') ?? '')
 
 let room: RoomController | null = null
 let current: { name: ScreenName; screen: Screen } | null = null
 let topMessage = ''
+
+/** URL に入っているルームコード。なければ空文字 */
+const roomInUrl = () => normalizeCode(new URLSearchParams(location.search).get('room') ?? '')
+
+function clearRoomInUrl() {
+  const url = new URL(location.href)
+  url.searchParams.delete('room')
+  history.replaceState(null, '', url)
+}
 
 function wantedScreen(): ScreenName {
   if (!room) return 'top'
@@ -43,9 +51,7 @@ function leave() {
   room = null
   // 画面と URL を先に戻す。通信の後始末は待たない(つながりかけの相手がいると時間がかかる)
   void r.leave()
-  const url = new URL(location.href)
-  url.searchParams.delete('room')
-  history.replaceState(null, '', url)
+  clearRoomInUrl()
   render()
 }
 
@@ -54,7 +60,8 @@ function mount(name: ScreenName): Screen {
     case 'top':
       return mountTop(root, {
         name: saved.name,
-        code: urlRoom,
+        code: roomInUrl(),
+        invited: roomInUrl().length === 6,
         message: topMessage,
         onCreate(name, capacity) {
           saved.name = name
@@ -65,6 +72,11 @@ function mount(name: ScreenName): Screen {
           saved.name = name
           save(saved)
           enter(code, false)
+        },
+        onHome() {
+          clearRoomInUrl()
+          current = null
+          render()
         },
       })
     case 'lobby':
@@ -113,6 +125,7 @@ document.addEventListener('visibilitychange', render)
 
 // 同じルームに参加していた端末は、同じ参加者として復帰する (F-06)
 const session = saved.session
+const urlRoom = roomInUrl()
 if (session && (!urlRoom || urlRoom === session.roomCode)) {
   enter(session.roomCode, false)
 } else {
