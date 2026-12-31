@@ -9,7 +9,7 @@
 import mqtt, { type MqttClient } from 'mqtt'
 import { APP_ID, BROKERS, PEER_TIMEOUT_MS, PING_INTERVAL_MS } from './config'
 
-export const MSG_TYPES = ['hello', 'game', 'fire', 'sync'] as const
+export const MSG_TYPES = ['hello', 'game', 'fire', 'sync', 'close'] as const
 export type MsgType = (typeof MSG_TYPES)[number]
 
 export interface NetHandlers {

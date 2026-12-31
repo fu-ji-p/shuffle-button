@@ -50,7 +50,7 @@ function leave() {
   if (!r) return
   room = null
   // 画面と URL を先に戻す。通信の後始末は待たない(つながりかけの相手がいると時間がかかる)
-  void r.leave()
+  r.exit()
   clearRoomInUrl()
   render()
 }
@@ -100,6 +100,8 @@ function render() {
   // 満員などでルームから外れたときはトップへ戻る
   if (room && room.closedReason !== null) {
     topMessage = room.closedReason
+    // なくなったルームの参加画面は出さず、普段のトップ画面へ戻す
+    if (room.closedByHost) clearRoomInUrl()
     room = null
   }
   const name = wantedScreen()

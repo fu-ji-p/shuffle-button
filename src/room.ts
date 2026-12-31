@@ -58,6 +58,8 @@ export class RoomController {
   netError: string | null = null
   /** ルームから外れた理由(ふりがな付きの HTML)。入っている間は null */
   closedReason: string | null = null
+  /** ホストがルームを閉じたために外れたとき true */
+  closedByHost = false
 
   private net: Net
   private peerToPlayer = new Map<string, string>()
@@ -179,6 +181,12 @@ export class RoomController {
     this.net.send('fire', makeFire(this.state, nonce))
   }
 
+  /** 「ルームを出る」。ホストが押したときは、ほかの全員にも出てもらう */
+  exit() {
+    if (this.isHost) this.net.send('close', {})
+    void this.leave()
+  }
+
   async leave(reason = '') {
     this.closedReason = reason
     clearInterval(this.timer)
@@ -239,7 +247,12 @@ export class RoomController {
     const senderId = this.peerToPlayer.get(peerId)
     if (!senderId) return // hello がまだの相手からは受け取らない
 
-    if (type === 'game') {
+    if (type === 'close') {
+      // ホスト本人が閉じたときだけ従う。接続が切れただけなら引き継ぎ (F-42) になる
+      if (senderId !== this.state.shared.hostId) return
+      this.closedByHost = true
+      void this.leave(rb`ホストがルームを閉《と》じました`)
+    } else if (type === 'game') {
       const msg = parseGame(data)
       if (!msg) return
       const next = applyGame(this.state, msg, senderId)

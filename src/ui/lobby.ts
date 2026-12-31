@@ -58,7 +58,7 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
           <li>あがったら、画面《がめん》の右上《みぎうえ》の「あがり」を2回《かい》タップします。</li>
         </ol>
       </section>
-      <button id="leave" class="btn ghost">ルームを出《で》る</button>
+      <button id="leave" class="btn ghost"></button>
     </main>`
 
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!
@@ -134,6 +134,7 @@ export function mountLobby(root: HTMLElement, room: RoomController, opts: LobbyO
     setHtml(ready, s.self.ready ? rb`準備《じゅんび》OK ✓(タップで取《と》り消《け》し)` : rb`準備《じゅんび》OK`)
     ready.classList.toggle('done', s.self.ready)
 
+    setHtml($('leave'), room.isHost ? rb`ルームを閉《と》じる(全員《ぜんいん》が出《で》ます)` : rb`ルームを出《で》る`)
     capBox.hidden = !room.isHost
     if (room.isHost) syncCapacityButtons(capBox, cap, minCapacity(s))
 

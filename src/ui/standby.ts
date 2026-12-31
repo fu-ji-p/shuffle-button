@@ -20,8 +20,8 @@ export function mountStandby(root: HTMLElement, room: RoomController, opts: Stan
       <div id="menu" class="menu" data-no-press hidden>
         <button id="next" class="menu-item host-only">次《つぎ》のゲーム</button>
         <button id="lobby" class="menu-item host-only">ロビーに戻《もど》る</button>
-        <button id="leave" class="menu-item">ルームを出《で》る</button>
-        <button id="close" class="menu-item">閉《と》じる</button>
+        <button id="leave" class="menu-item"></button>
+        <button id="close" class="menu-item">メニューをしまう</button>
       </div>
       <div class="foot">
         <span id="remain"></span><span id="dot" class="reddot" hidden></span>
@@ -85,6 +85,7 @@ export function mountStandby(root: HTMLElement, room: RoomController, opts: Stan
     setHtml(remain, `のこり${people(activeCount(s))}`)
     // 接続が切れている間だけ赤い点を出す。自分が使用済みかどうかは出さない
     dot.hidden = allConnected(s)
+    setHtml($('leave'), room.isHost ? rb`ルームを閉《と》じる(全員《ぜんいん》が出《で》ます)` : rb`ルームを出《で》る`)
     for (const el of root.querySelectorAll<HTMLElement>('.host-only')) el.hidden = !room.isHost
   }
 
