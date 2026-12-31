@@ -77,6 +77,13 @@ function mount(name: ScreenName): Screen {
         onRejoin(code) {
           enter(code, false)
         },
+        onScanned(code) {
+          const url = new URL(location.href)
+          url.searchParams.set('room', code)
+          history.replaceState(null, '', url)
+          current = null
+          render()
+        },
         onHome() {
           clearRoomInUrl()
           current = null

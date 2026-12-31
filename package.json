@@ -1,6 +1,6 @@
 {
   "name": "shuffle-button",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "jsqr": "^1.4.0",
     "mqtt": "^5.18.1",
     "qrcode": "^1.5.4"
   },

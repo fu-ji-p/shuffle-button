@@ -261,6 +261,49 @@ rt {
   letter-spacing: 0.15em;
 }
 
+/* QRコードの読み取り */
+.scanner {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+  background: #000;
+}
+.scanner video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scan-frame {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: min(70vw, 45vh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 4px solid var(--yellow);
+  border-radius: 20px;
+}
+.scan-note {
+  position: relative;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.95;
+  text-align: center;
+}
+.scanner .btn {
+  position: relative;
+}
+
 /* Ko-fi のリンク(トップ画面だけ) */
 .kofi {
   margin-top: 8px;

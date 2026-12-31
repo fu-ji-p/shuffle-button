@@ -2,6 +2,7 @@ import { DEFAULT_CAPACITY } from '../config'
 import { normalizeCode } from '../room'
 import { rb, setHtml } from '../ruby'
 import { clipName } from '../state'
+import { scanRoomCode } from './scanner'
 import { capacityButtons, esc, syncCapacityButtons, WIFI_TIP, type Screen } from './common'
 
 export interface TopOptions {
@@ -14,6 +15,8 @@ export interface TopOptions {
   /** さっき抜けたルームのコード。なければ null */
   rejoinCode: string | null
   onRejoin(code: string): void
+  /** QRコードを読み取ったが、名前がまだのとき。名前を入れる画面へ移る */
+  onScanned(code: string): void
   onCreate(name: string, capacity: number): void
   onJoin(name: string, code: string): void
   /** 招待の画面から、普段のトップ画面へ移る */
@@ -91,6 +94,7 @@ function mountHome(root: HTMLElement, opts: TopOptions): Screen {
       </div>
       <button id="create" class="btn primary">ルームを作《つく》る</button>
       <div class="divider"><span>または</span></div>
+      <button id="scan" class="btn">QRコードを読《よ》み取《と》って参加《さんか》</button>
       <label class="field">
         <span>ルームコード(6文字《もじ》)</span>
         <input id="code" class="code-input" type="text" maxlength="6" autocomplete="off"
@@ -140,6 +144,13 @@ function mountHome(root: HTMLElement, opts: TopOptions): Screen {
     opts.onJoin(n, c)
   }
   $('join').addEventListener('click', join)
+  $('scan').addEventListener('click', async () => {
+    const c = await scanRoomCode()
+    if (!c) return
+    const n = clipName(root.querySelector<HTMLInputElement>('#name')!.value)
+    if (n) opts.onJoin(n, c)
+    else opts.onScanned(c)
+  })
   code.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') join()
   })
