@@ -1,5 +1,5 @@
 // 状態と、メッセージを受けて状態を更新する純粋関数。
-import { LOBBY_PRUNE_MS, MAX_PLAYERS, MIN_ACTIVE, MIN_PLAYERS } from './config'
+import { LOBBY_PRUNE_MS, MAX_PLAYERS, MIN_ACTIVE, MIN_PLAYERS, NAME_MAX } from './config'
 
 export type Phase = 'lobby' | 'playing'
 
@@ -92,7 +92,7 @@ const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInt
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 export function clipName(name: string): string {
-  return Array.from(name.trim()).slice(0, 8).join('')
+  return Array.from(name.trim()).slice(0, NAME_MAX).join('')
 }
 
 export function parseHello(v: unknown): HelloMsg | null {

@@ -13,6 +13,9 @@ export const BROKERS: readonly string[] = [
   'wss://broker.hivemq.com:8884/mqtt',
 ]
 
+/** 名前の最大文字数 */
+export const NAME_MAX = 20
+
 /** ホストが選べる参加人数 */
 export const MIN_PLAYERS = 2
 export const MAX_PLAYERS = 8

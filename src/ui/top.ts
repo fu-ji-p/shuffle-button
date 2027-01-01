@@ -1,4 +1,4 @@
-import { DEFAULT_CAPACITY } from '../config'
+import { DEFAULT_CAPACITY, NAME_MAX } from '../config'
 import { normalizeCode } from '../room'
 import { rb, setHtml } from '../ruby'
 import { clipName } from '../state'
@@ -29,8 +29,8 @@ export function mountTop(root: HTMLElement, opts: TopOptions): Screen {
 
 const nameField = (name: string) => rb`
       <label class="field">
-        <span>なまえ(8文字《もじ》まで)</span>
-        <input id="name" type="text" maxlength="8" autocomplete="off" enterkeyhint="done"
+        <span>なまえ(${NAME_MAX}文字《もじ》まで)</span>
+        <input id="name" type="text" maxlength="${NAME_MAX}" autocomplete="off" enterkeyhint="done"
           placeholder="れい: たろう" value="${esc(name)}" />
       </label>`
 

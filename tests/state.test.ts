@@ -43,9 +43,9 @@ describe('hello', () => {
     expect(Object.keys(s.players)).toEqual([ids[1]])
     expect(s.players[ids[1]].ready).toBe(true)
   })
-  it('名前は8文字までに切る。形式が違うものは捨てる', () => {
-    const ok = parseHello({ playerId: ids[1], name: 'あいうえおかきくけこ', ready: true, out: false, joinedAt: 1, peerCount: 0 })
-    expect(ok?.name).toBe('あいうえおかきく')
+  it('名前は20文字までに切る。形式が違うものは捨てる', () => {
+    const ok = parseHello({ playerId: ids[1], name: 'あいうえおかきくけこさしすせそたちつてとな', ready: true, out: false, joinedAt: 1, peerCount: 0 })
+    expect(ok?.name).toBe('あいうえおかきくけこさしすせそたちつてと')
     expect(parseHello({ playerId: ids[1], name: 'B' })).toBeNull()
     expect(parseFire({ gameNo: 1, seq: 1, nonce: -1, activeCount: 3 })).toBeNull()
   })
