@@ -19,6 +19,10 @@ const ARROW = '<svg viewBox="0 0 100 60" aria-hidden="true"><path d="M4 21h52V3l
 const SKULL =
   '<svg viewBox="0 0 100 100" aria-hidden="true"><path fill-rule="evenodd" d="M50 6C25 6 9 23 9 45c0 13 6 23 16 29v10c0 4 3 7 7 7h36c4 0 7-3 7-7V74c10-6 16-16 16-29C91 23 75 6 50 6zM33 36a11 11 0 1 0 0 22a11 11 0 0 0 0-22zm34 0a11 11 0 1 0 0 22a11 11 0 0 0 0-22zM50 58l-6 12h12zM40 78h4v13h-4zm8 0h4v13h-4zm8 0h4v13h-4z"/></svg>'
 
+/** 左回りの丸い矢印 */
+const REVERSE =
+  '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M28 28A32 32 0 1 1 18 54" fill="none" stroke="currentColor" stroke-width="13"/><path d="M8 8v38h38z"/></svg>'
+
 /** 矢印を n 本並べる。左向きは全体を反転する */
 const arrows = (n: number, left = false) =>
   `<span class="arrows n${n}${left ? ' flip' : ''}">${ARROW.repeat(n)}</span>`
@@ -32,6 +36,7 @@ const ICON: Record<Face, string> = {
   L3: arrows(3, true),
   R4: arrows(4),
   SWAP: `<span class="arrows stack"><span>${ARROW}</span><span class="flip">${ARROW}</span></span>`,
+  REV: `<span class="skull">${REVERSE}</span>`,
   SKULL: `<span class="skull">${SKULL}</span>`,
 }
 

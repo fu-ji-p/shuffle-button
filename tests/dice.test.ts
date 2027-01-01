@@ -13,16 +13,20 @@ describe('fnv1a32', () => {
 describe('人数別の出目の一覧', () => {
   it('2〜8人それぞれの一覧が仕様どおり', () => {
     expect(facesFor(2)).toEqual(['SWAP', 'SWAP', 'SKULL'])
-    expect(facesFor(3)).toEqual(['R1', 'L1', 'SKULL'])
-    expect(facesFor(4)).toEqual(['R1', 'L1', 'R2', 'SKULL'])
-    expect(facesFor(5)).toEqual(['R1', 'L1', 'R2', 'L2', 'SKULL', 'SKULL'])
-    expect(facesFor(6)).toEqual(['R1', 'L1', 'R2', 'L2', 'R3', 'SKULL', 'SKULL'])
-    expect(facesFor(7)).toEqual(['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'SKULL', 'SKULL'])
-    expect(facesFor(8)).toEqual(['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'R4', 'SKULL', 'SKULL'])
+    expect(facesFor(3)).toEqual(['R1', 'L1', 'REV', 'SKULL'])
+    expect(facesFor(4)).toEqual(['R1', 'L1', 'R2', 'REV', 'SKULL'])
+    expect(facesFor(5)).toEqual(['R1', 'L1', 'R2', 'L2', 'REV', 'SKULL', 'SKULL'])
+    expect(facesFor(6)).toEqual(['R1', 'L1', 'R2', 'L2', 'R3', 'REV', 'SKULL', 'SKULL'])
+    expect(facesFor(7)).toEqual(['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'REV', 'SKULL', 'SKULL'])
+    expect(facesFor(8)).toEqual(['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'R4', 'REV', 'SKULL', 'SKULL'])
   })
   it('設定にあるのは2〜8人だけで、「交換」は2人のときだけ出る', () => {
     expect(Object.keys(DICE).map(Number)).toEqual([2, 3, 4, 5, 6, 7, 8])
     for (let n = 3; n <= 8; n++) expect(facesFor(n)).not.toContain('SWAP')
+  })
+  it('「逆回転」は3人以上のときだけ出る', () => {
+    expect(facesFor(2)).not.toContain('REV')
+    for (let n = 3; n <= 8; n++) expect(facesFor(n)).toContain('REV')
   })
   it('範囲外の人数は近い方の一覧を使う', () => {
     expect(facesFor(1)).toBe(facesFor(2))
@@ -70,6 +74,7 @@ describe('指示文に添える一言', () => {
     expect(faceExtra('R3', 7)).toBe('')
     expect(faceExtra('SWAP', 2)).toBe('')
     expect(faceExtra('SKULL', 4)).toBe('')
+    expect(faceExtra('REV', 4)).toBe('手札《てふだ》はそのまま')
   })
 })
 

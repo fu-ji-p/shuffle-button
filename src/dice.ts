@@ -1,7 +1,7 @@
 // 人数別の出目の一覧、ハッシュ、出目の計算。すべて純粋関数。
 import { DICE, MAX_PLAYERS, MIN_PLAYERS, ROULETTE_MS } from './config'
 
-export type Face = 'R1' | 'L1' | 'R2' | 'L2' | 'R3' | 'L3' | 'R4' | 'SWAP' | 'SKULL'
+export type Face = 'R1' | 'L1' | 'R2' | 'L2' | 'R3' | 'L3' | 'R4' | 'SWAP' | 'REV' | 'SKULL'
 
 /** 文言は「漢字《かんじ》」の形。表示するときに rb() でふりがなに変える */
 export const FACE_INFO: Record<Face, { label: string; text: string }> = {
@@ -13,6 +13,7 @@ export const FACE_INFO: Record<Face, { label: string; text: string }> = {
   L3: { label: '左《ひだり》3', text: '全員《ぜんいん》、手札《てふだ》を｜3《みっ》つ左《ひだり》の人《ひと》へ' },
   R4: { label: '右《みぎ》4', text: '全員《ぜんいん》、手札《てふだ》を｜4《よっ》つ右《みぎ》の人《ひと》へ' },
   SWAP: { label: '交換《こうかん》', text: '｜2人《ふたり》の手札《てふだ》をまるごと交換《こうかん》' },
+  REV: { label: '逆回転《ぎゃくかいてん》', text: 'カードを引《ひ》く順番《じゅんばん》が逆回《ぎゃくまわ》りになる' },
   SKULL: { label: 'ドクロ', text: 'シャッフル失敗《しっぱい》 手札《てふだ》はそのまま' },
 }
 
@@ -36,8 +37,10 @@ export function facesFor(activeCount: number): readonly Face[] {
 /**
  * 指示文に添える一言。残り人数が偶数のときの最も遠い出目
  * (4人の右2、6人の右3、8人の右4)は、向かいの人との交換になる。
+ * 逆回転は手札を動かさない。
  */
 export function faceExtra(face: Face, activeCount: number): string {
+  if (face === 'REV') return '手札《てふだ》はそのまま'
   const far = activeCount >= 4 && activeCount % 2 === 0 && face === `R${activeCount / 2}`
   return far ? '向《む》かいの人《ひと》と交換《こうかん》' : ''
 }

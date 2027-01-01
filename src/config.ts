@@ -1,8 +1,11 @@
 // 設定ファイル。サイコロの配分や時間はここだけを書き換えれば変わる。
 import type { Face } from './dice'
 
-/** アプリ固有の固定文字列。中継上の話題名と暗号鍵のもとに使う */
-export const APP_ID = 'kfj-babanuki-shuffle-button-v3'
+/**
+ * アプリ固有の固定文字列。中継上の話題名と暗号鍵のもとに使う。
+ * 出目の一覧を変えたら番号を上げる(古い版と混ざると、端末ごとに違う出目が出るため)
+ */
+export const APP_ID = 'kfj-babanuki-shuffle-button-v4'
 
 /**
  * 公開の MQTT 中継サーバー(WebSocket)。全部に同時につなぎ、先に届いた方を使う。
@@ -30,12 +33,12 @@ export const MIN_ACTIVE = 3
  */
 export const DICE: Record<number, readonly Face[]> = {
   2: ['SWAP', 'SWAP', 'SKULL'],
-  3: ['R1', 'L1', 'SKULL'],
-  4: ['R1', 'L1', 'R2', 'SKULL'],
-  5: ['R1', 'L1', 'R2', 'L2', 'SKULL', 'SKULL'],
-  6: ['R1', 'L1', 'R2', 'L2', 'R3', 'SKULL', 'SKULL'],
-  7: ['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'SKULL', 'SKULL'],
-  8: ['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'R4', 'SKULL', 'SKULL'],
+  3: ['R1', 'L1', 'REV', 'SKULL'],
+  4: ['R1', 'L1', 'R2', 'REV', 'SKULL'],
+  5: ['R1', 'L1', 'R2', 'L2', 'REV', 'SKULL', 'SKULL'],
+  6: ['R1', 'L1', 'R2', 'L2', 'R3', 'REV', 'SKULL', 'SKULL'],
+  7: ['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'REV', 'SKULL', 'SKULL'],
+  8: ['R1', 'L1', 'R2', 'L2', 'R3', 'L3', 'R4', 'REV', 'SKULL', 'SKULL'],
 }
 
 /** 長押しの成立時間 (F-10) */

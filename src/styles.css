@@ -650,6 +650,7 @@ rt {
   letter-spacing: -0.04em;
   white-space: nowrap;
 }
+.showtime[data-face='REV'] .face-label,
 .showtime[data-face='SKULL'] .face-label {
   font-size: 27vw;
 }
@@ -783,6 +784,7 @@ rt {
 
 /* 「隣」の注意書きは、隣へ渡す出目のときだけ出す */
 .showtime[data-stage='result'][data-face='SWAP'] .face-note,
+.showtime[data-stage='result'][data-face='REV'] .face-note,
 .showtime[data-stage='result'][data-face='SKULL'] .face-note {
   visibility: hidden;
 }
